@@ -15,8 +15,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ref: ["codex/small-box-performance"]
-        part: [sports]
+        ref: ["codex/menu-and-speed-test"]
+        part: [sports, livetv, rest]
     steps:
       - uses: actions/checkout@v4
         with:
