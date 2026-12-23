@@ -106,11 +106,11 @@ The body of a dialog, menu, drawer or side panel (`skinPanel`, and the Live TV p
   - `MuiDialogs.kt`
   - `MuiGamePage.kt`
   - `MuiGuide.kt` ×2
-  - `MuiGuideDisplay.kt` ×2
+  - `MuiGuideDisplay.kt`
   - `MuiLeagueNetworks.kt`
   - `MuiLiveTv.kt` ×2
   - `MuiMenus.kt` ×5
-  - `MuiNuvioMenus.kt` ×7
+  - `MuiNuvioMenus.kt` ×8
   - `MuiPlayer.kt` ×3
   - `MuiPlayerPanels.kt` ×8
   - `MuiProgramInfoDialog.kt`

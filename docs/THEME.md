@@ -112,7 +112,8 @@ the backup channel menu, the Recordings menu (`RecordingActionDialog`), the Cale
 overlay's record and future-show menus, On Demand's download menu, the Sports network menu, server options, a
 network recording place, and Usenet source options.
 
-Home row options is a settings sheet (values and switches), so it stays a `NuvioDialog` with settings rows.
+Home row options and Live TV display are settings sheets (values and switches), so they stay a `NuvioDialog` with
+settings rows.
 Choice lists (audio track, screen size, sleep timer) and Sports' pop-ups use `LiveDialog` and `SportsDialog`,
 which draw `NuvioDialog`'s frame (Sports keeps the game's team-colour band on top).
 

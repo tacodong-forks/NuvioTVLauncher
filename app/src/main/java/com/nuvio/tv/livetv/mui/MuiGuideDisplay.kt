@@ -54,12 +54,12 @@ import kotlinx.coroutines.delay
 
 @Composable
 private fun SwitchTile(label: String, note: String?, on: Boolean, modifier: Modifier, requester: FocusRequester? = null, onClick: () -> Unit) =
-    MuiSwitchRow(label, note, on, modifier, requester, onClick)
+    MuiSheetSwitch(label, note, on, modifier, requester, onClick)
 
 
 @Composable
 private fun ValueTile(label: String, value: String, modifier: Modifier, requester: FocusRequester? = null, note: String? = null, onClick: () -> Unit) =
-    MuiValueRow(label, value, modifier, requester, note, onClick)
+    MuiSheetValue(label, value, modifier, requester, note, onClick)
 
 
 // Guide filters contributed by ghbarker (2026) for Nuvio + IPTV.

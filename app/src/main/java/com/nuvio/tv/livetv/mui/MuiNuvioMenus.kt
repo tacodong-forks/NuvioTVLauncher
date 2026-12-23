@@ -49,6 +49,8 @@ import com.nuvio.tv.ui.components.NuvioDialog
 import com.nuvio.tv.ui.components.NuvioMenuDialog
 import com.nuvio.tv.ui.components.NuvioMenuHeading
 import com.nuvio.tv.ui.components.NuvioMenuRow
+import com.nuvio.tv.ui.screens.settings.SettingsActionRow
+import com.nuvio.tv.ui.screens.settings.SettingsToggleRow
 import com.nuvio.tv.ui.theme.NuvioTheme
 import kotlinx.coroutines.delay
 
@@ -381,6 +383,28 @@ internal fun MuiValueRow(
 ) = NuvioSize {
     NuvioMenuRow(
         label = label, onClick = onClick, value = value?.takeIf { it.isNotBlank() }, description = note,
+        modifier = modifier.then(if (requester != null) Modifier.focusRequester(requester) else Modifier),
+    )
+}
+
+/** A switch in a [MuiSettingsSheet]: Nuvio's settings row. */
+@Composable
+internal fun MuiSheetSwitch(
+    label: String, note: String?, on: Boolean, modifier: Modifier = Modifier, requester: FocusRequester? = null, onClick: () -> Unit,
+) = NuvioSize {
+    SettingsToggleRow(
+        title = label, subtitle = note, checked = on, onToggle = onClick,
+        modifier = modifier.then(if (requester != null) Modifier.focusRequester(requester) else Modifier),
+    )
+}
+
+/** A setting with a value in a [MuiSettingsSheet]: Nuvio's settings row. */
+@Composable
+internal fun MuiSheetValue(
+    label: String, value: String?, modifier: Modifier = Modifier, requester: FocusRequester? = null, note: String? = null, onClick: () -> Unit,
+) = NuvioSize {
+    SettingsActionRow(
+        title = label, subtitle = note, value = value, onClick = onClick,
         modifier = modifier.then(if (requester != null) Modifier.focusRequester(requester) else Modifier),
     )
 }
