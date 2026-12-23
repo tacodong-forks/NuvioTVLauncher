@@ -4,8 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nuvio.tv.core.performance.PerformanceMode
 import com.nuvio.tv.livetv.model.LiveChannel
-import com.nuvio.tv.ui.screens.settings.MemoryBudget
 
 /** Channel cards need only now/next. Keep their reads separate from the grid's time window. */
 @Composable
@@ -16,7 +16,7 @@ internal fun ChannelGuideWindow(
     now: Long,
     offsetMinutes: Int
 ) {
-    if (!MemoryBudget.isLowRamTier || channels.isEmpty()) return
+    if (!PerformanceMode.lightBox || channels.isEmpty()) return
     val generation by viewModel.guideGeneration.collectAsStateWithLifecycle()
     val block = index.coerceIn(channels.indices) / 8
     LaunchedEffect(channels, block, now, offsetMinutes, generation) {

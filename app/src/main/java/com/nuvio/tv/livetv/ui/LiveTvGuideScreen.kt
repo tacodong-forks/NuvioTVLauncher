@@ -567,7 +567,7 @@ private fun LiveTvGuideScreenBody(
     val phoneList = com.nuvio.tv.mobile.MobileMode.scaffoldShown && !phoneView.timeline && !visibilityMode && !reorderActive && !copyPickMode && !epgUnassignedOnly
     val partialGuide by viewModel.guideIsPartial.collectAsStateWithLifecycle()
     val guideGeneration by viewModel.guideGeneration.collectAsStateWithLifecycle()
-    if (playback.channelKey != null && com.nuvio.tv.ui.screens.settings.MemoryBudget.isLowRamTier) {
+    if (playback.channelKey != null && com.nuvio.tv.core.performance.PerformanceMode.lightBox) {
         LaunchedEffect(playback.channelKey, guideGeneration, now, settings.epgOffsetMinutes) {
             viewModel.loadChannelWindow(listOfNotNull(playback.channelKey))
         }

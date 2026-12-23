@@ -60,7 +60,6 @@ import coil3.request.ImageRequest
 import com.nuvio.tv.R
 import com.nuvio.tv.core.performance.PerformanceMode
 import com.nuvio.tv.ui.screens.ambient.AmbientSlide
-import com.nuvio.tv.ui.screens.settings.MemoryBudget
 import com.nuvio.tv.ui.theme.NuvioTheme
 import com.nuvio.tv.ui.util.localizedContentType
 import kotlinx.coroutines.delay
@@ -105,7 +104,7 @@ internal fun HeroLandingSlides(
     val context = LocalContext.current
     val slide = slides[index]
     val performance by PerformanceMode.active.collectAsState()
-    val light = performance || PerformanceMode.smallBox || MemoryBudget.isLowRamTier
+    val light = performance || PerformanceMode.lightBox
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     // Behind another page or another app nothing moves and nothing is fetched.
     val running = visible && lifecycleState.isAtLeast(Lifecycle.State.RESUMED)

@@ -518,7 +518,7 @@ class LiveTvRepository @Inject constructor(
     @Volatile internal var guideHoles = false
     @Volatile internal var holeRefreshTried = false
     internal val rangeMutex = Mutex()
-    internal val windowedGuide = com.nuvio.tv.ui.screens.settings.MemoryBudget.isLowRamTier
+    internal val windowedGuide = PerformanceMode.lightBox
     internal val guideNowNext = GuideNowNext(windowedGuide)
 
     // An intentionally partial display projection is independent of the guide's
@@ -542,7 +542,7 @@ class LiveTvRepository @Inject constructor(
     @Volatile internal var liveGuideKeysCache: Triple<List<LiveChannel>, Set<String>, Set<String>>? = null
 
     // This is optional browsing prefetch; the full guide always remains in SQLite.
-    private val smallMemoryBox = PerformanceMode.smallBox || com.nuvio.tv.ui.screens.settings.MemoryBudget.isLowRamTier
+    private val smallMemoryBox = PerformanceMode.lightBox
     internal val guidePrefetchLimit = if (smallMemoryBox) 128 else MAX_FULL_RANGE_CHANNELS
     internal val guideRangeCache = if (smallMemoryBox) {
         GuideRangeCache(maxChannels = 64, maxPrograms = 6_000)

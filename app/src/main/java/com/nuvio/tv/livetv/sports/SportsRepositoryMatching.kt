@@ -1,5 +1,6 @@
 package com.nuvio.tv.livetv.sports
 
+import com.nuvio.tv.core.performance.PerformanceMode
 import com.nuvio.tv.livetv.data.revision
 import com.nuvio.tv.livetv.ui.filterOrSame
 import android.util.Log
@@ -34,7 +35,6 @@ import com.nuvio.tv.livetv.sports.SportsRepository.Companion.SAFETY_ROUND
 import com.nuvio.tv.livetv.sports.SportsRepository.Companion.TAG
 import com.nuvio.tv.livetv.data.BackgroundWork
 import com.nuvio.tv.livetv.data.isSmallLiveTvHeap
-import com.nuvio.tv.ui.screens.settings.MemoryBudget
 
 /**
  * Finding channels for the games is heavy (it reads the whole guide), so it only runs when
@@ -512,7 +512,7 @@ suspend fun SportsRepository.findChannelsForGame(event: SportsEvent): Int = with
         val context = SportsMatchingEvents.select(events.value, known.value, rules, now)
         val guideVersion = guideDb.changes
         // A dedicated reader has no slot cache or optional index to reuse or evict.
-        val fresh = SportsMatcher(guideDb, lowRam = MemoryBudget.isLowRamTier, checkpoint = { job.ensureActive() }).match(SportsMatcher.Input(
+        val fresh = SportsMatcher(guideDb, lowRam = PerformanceMode.lightBox, checkpoint = { job.ensureActive() }).match(SportsMatcher.Input(
             events = listOf(selected) + context.filterNot { it.id == selected.id }, channels = channels,
             quality = user.channelQuality, shiftMs = live.epgOffsetMinutes * MINUTE,
             settings = rules, now = now, requestedGames = setOf(event.id), onlyGame = event.id,

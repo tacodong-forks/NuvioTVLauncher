@@ -3,6 +3,7 @@
 package com.nuvio.tv.ui.screens.home
 
 import androidx.compose.foundation.layout.Row
+import com.nuvio.tv.core.performance.PerformanceMode
 import com.nuvio.tv.ui.theme.NuvioTheme
 
 import androidx.compose.animation.core.AnimationSpec
@@ -86,7 +87,6 @@ import com.nuvio.tv.ui.util.contentTextDirection
 import com.nuvio.tv.ui.util.spokenHeading
 import kotlinx.coroutines.flow.distinctUntilChanged
 import com.nuvio.tv.livetv.data.BackgroundWork
-import com.nuvio.tv.ui.screens.settings.MemoryBudget
 import kotlinx.coroutines.flow.collectLatest
 
 internal const val MODERN_HORIZONTAL_FOCUS_DEBOUNCE_MS = 140L
@@ -427,7 +427,7 @@ internal fun ModernRowSection(
                     }
                 }
             }
-            val constrained = MemoryBudget.isLowRamTier
+            val constrained = PerformanceMode.lightBox
             suspend fun prefetchIfNeeded(item: ModernCarouselItem, widthPx: Int, heightPx: Int) {
                 if (widthPx <= 0 || heightPx <= 0) return
                 val (url, cacheKey) = imageUrlAndKey(item) ?: return

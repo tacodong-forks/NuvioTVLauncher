@@ -2,6 +2,7 @@ package com.nuvio.tv.livetv.sports
 
 import android.content.Context
 import android.util.Log
+import com.nuvio.tv.core.performance.PerformanceMode
 import com.nuvio.tv.livetv.data.EpgDatabase
 import com.nuvio.tv.livetv.data.LiveTvChannelStore
 import com.nuvio.tv.livetv.data.LiveTvPreferences
@@ -46,7 +47,6 @@ import javax.inject.Singleton
 import com.nuvio.tv.R
 import com.nuvio.tv.livetv.data.BackgroundWork
 import com.nuvio.tv.livetv.data.isSmallLiveTvHeap
-import com.nuvio.tv.ui.screens.settings.MemoryBudget
 
 /**
  * Everything behind the Sports page: today's games from ESPN (refreshed every 30 seconds while
@@ -78,7 +78,7 @@ class SportsRepository @Inject constructor(
     // Keep the optional guide index and parity checks on the existing test-channel gate.
     internal val matcher = SportsMatcher(guideDb, sportsDir, sportsTable = com.nuvio.tv.BuildConfig.NUVIO_CHANNEL == "test",
         validateSportsTable = com.nuvio.tv.BuildConfig.NUVIO_CHANNEL == "test",
-        lowRam = MemoryBudget.isLowRamTier, checkpoint = ::matchingCheckpoint)
+        lowRam = PerformanceMode.lightBox, checkpoint = ::matchingCheckpoint)
 
     internal fun matchingCheckpoint() {
         if (com.nuvio.tv.livetv.data.BackgroundWork.onDemandPlaying.value) throw SportsMatchDeferred()

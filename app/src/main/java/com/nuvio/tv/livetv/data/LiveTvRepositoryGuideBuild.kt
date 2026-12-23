@@ -83,7 +83,7 @@ internal fun LiveTvRepository.scheduleSkippedGuideRetry() {
  */
 internal suspend fun LiveTvRepository.buildProgramsInner(settings: LiveTvSettings, targets: List<EpgTarget>, forceRead: Boolean = false) = withContext(BackgroundWork.cpu()) {
     val automatic = BackgroundWork.isAutomaticUpdate()
-    val paceParser = automatic && com.nuvio.tv.ui.screens.settings.MemoryBudget.isLowRamTier
+    val paceParser = automatic && com.nuvio.tv.core.performance.PerformanceMode.lightBox
     val all = _channels.value
     if (all.isEmpty()) {
         rangeMutex.withLock {

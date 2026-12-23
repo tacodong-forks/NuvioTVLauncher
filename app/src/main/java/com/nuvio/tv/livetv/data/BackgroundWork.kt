@@ -3,7 +3,6 @@ package com.nuvio.tv.livetv.data
 import android.os.SystemClock
 import com.nuvio.tv.core.performance.PerformanceMode
 import com.nuvio.tv.livetv.home.LiveTvHomeFocus
-import com.nuvio.tv.ui.screens.settings.MemoryBudget
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -31,7 +30,7 @@ object BackgroundWork {
     // Only derived indexes use this dispatcher. Guide reads and playback stay independent.
     internal val channelIndexing by lazy {
         val cpu = kotlinx.coroutines.Dispatchers.Default
-        if (MemoryBudget.isLowRamTier) cpu.limitedParallelism(1) else cpu
+        if (PerformanceMode.lightBox) cpu.limitedParallelism(1) else cpu
     }
 
     @Volatile private var liveTuneUntil: TimeMark? = null
@@ -46,7 +45,7 @@ object BackgroundWork {
 
     /** Let focused work run first, with a deadline so held keys cannot starve a refresh. */
     suspend fun awaitRemoteIdle(manual: kotlinx.coroutines.flow.StateFlow<Boolean>? = null) {
-        if (!MemoryBudget.isLowRamTier || !remoteInputActive()) return
+        if (!PerformanceMode.lightBox || !remoteInputActive()) return
         val deadline = SystemClock.uptimeMillis() + MAX_REMOTE_HOLD_MS
         while (manual?.value != true) {
             val now = SystemClock.uptimeMillis()
