@@ -1028,6 +1028,7 @@ shared helpers: `docs/HELPERS.md`.
 
 ## app/src/test/java/com/nuvio/tv/core/launcher
 
+- `AccessibilityTreeGateTest.kt`: AccessibilityTreeGateTest
 - `AccessibilityWatchdogBackoffTest.kt`: AccessibilityWatchdogBackoffTest
 - `ButtonActionExecutorTest.kt`: ButtonActionExecutorTest
 - `ButtonMapperExtraActionsTest.kt`: ButtonMapperExtraActionsTest
