@@ -364,7 +364,7 @@ shared helpers: `docs/HELPERS.md`.
 - `EpgDatabaseReads.kt`: links(), readStableLinks(), listedKeys(), StoredCoverage, storedCoverage(), forEachLinkRow(), readLinks(), groups(), allGroups(), readAllGroups(), +18
 - `EpgDatabaseRevisions.kt`: addColumnIfMissing(), putFingerprint(), parts(), revision(), changedSourceStarts(), putRevision(), linkedSourceStarts(), newRevision(), fingerprint(), hasPendingTitleMigration()
 - `EpgDatabaseSources.kt`: startSource(), markUnfinishedDead(), sourceState(), sourceExtraIds(), sourceChannels(), guideChannels(), releaseUnused(), applyGuide(), sameGuideLinks(), putAuto(), +4
-- `EpgDatabaseSports.kt`: ensureSportsTables(), sportsRowsInfo(), sportsRowsWords(), startSportsRows()
+- `EpgDatabaseSports.kt`: ensureSportsTables(), sportsRowsInfo(), sportsRowsWords(), dropSportsRows(), startSportsRows()
 - `EpgDatabaseWrites.kt`: putChannelRange(), deleteChannels(), purgeDead(), purgeDeadNow(), emptyOut(), emptyOutNow(), gently(), clearUpLater(), tidy(), bindListing(), +3
 - `LiveTvPreferencesCalendar.kt`: mineOrShared(), editMine(), editCalendarFollows(), editCalendarHiddenShows(), editCalendarChannelPicks(), editTitleMatchFixes(), editRecordingWatched(), editCalendarPlans(), saveListChannelDefs(), writeSettings()
 - `LiveTvPreferencesChannelState.kt`: setChannelHidden(), updateHiddenGroups(), updateHiddenChannels(), clearHiddenChannels(), setPlaylistShownOn(), setGroupHidden(), setGroupFavorite(), clearHiddenGroups(), setFavoritesIn(), moveFavorite(), +7
@@ -472,13 +472,14 @@ shared helpers: `docs/HELPERS.md`.
 - `SportsFeedsRaces.kt`: sessionOf(), raceWeekend(), standingsOf(), matchesOf(), progressOf(), playTextCode()
 - `SportsFeedsSummary.kt`: parseSummary(), periodLabel(), parseFixtures()
 - `SportsFeedsWrestling.kt`: wrestlingLeague(), parseWrestling()
+- `SportsGameChannelSearches.kt`: SportsGameChannelSearches
 - `SportsGameDetails.kt`: WATCH_WIDTH, TEAM_WASH_HEIGHT, GamePreviewHeader(), TeamColourWash(), periodsAddUp(), periodHeading(), PeriodTable(), ScrollingDetails(), standingPosWidth(), StandingRow(), +2
 - `SportsGamePage.kt`: GamePage()
 - `SportsHub.kt`: SportsHub(), SportsScoresToggle(), SportsHubHeader(), ScoreboardStrip(), SportsPill()
-- `SportsMatcherGuide.kt`: showsOnAt(), guideEvents(), guideListingsDays(), guideEventsFrom(), mergeSameSession(), sessionWords(), otherSport(), guideHitsBySlot(), guideHitsBySlotOnce(), hitsBySlot(), +1
+- `SportsMatcherGuide.kt`: showsOnAt(), guideEvents(), guideListingsDays(), GuideShow, guideEventsFrom(), mergeSameSession(), sessionWords(), otherSport(), guideHitsBySlot(), guideHitsBySlotOnce(), +2
 - `SportsMatcherStore.kt`: esc(), unesc(), saveLines(), loadLines(), writeShow(), readShow(), saveSlots(), loadSlots(), saveDays(), loadDays()
 - `SportsMatcherTable.kt`: scanGuideText(), readRows(), configureTable(), tableNote(), rejectTable(), canonicalHits(), takeTableNotes(), refreshTable(), pickSource(), tableCovers(), +2
-- `SportsMatcherTerms.kt`: wrestlingTitle(), nameNorm(), fillerOrLoop(), termsFor()
+- `SportsMatcherTerms.kt`: wrestlingTitle(), nameNorm(), Names, termsFor()
 - `SportsOtherFeeds.kt`: OtherFeeds
 - `SportsPageWash.kt`: SportsPageWash, drawTeamWash()
 - `SportsPressGuard.kt`: swallowPressFromBefore()
@@ -487,7 +488,7 @@ shared helpers: `docs/HELPERS.md`.
 - `SportsRepositoryGames.kt`: openGame(), findChannelsNow(), findOnce(), vodFresh(), warmGame(), cancelPendingReplayPrefetch(), lookForVideos(), playableVideo(), lookInAddons(), closeGame(), +7
 - `SportsRepositoryLifecycle.kt`: awaitFirstRound(), followedGameOn(), setViewScope(), setViewing(), setForeground(), refreshNow(), allEspnLeagues(), followedLeagueIds(), isMine(), alertLeagueIds(), +5
 - `SportsRepositoryMatching.kt`: matchLoop(), MatchStamp, matchInputs(), readMatchStamp(), writeMatchStamp(), kickMatch(), matchOrDefer(), watching(), videoBusy(), awaitVideoIdle(), +12
-- `SportsRepositoryScores.kt`: rebuildLiveScores(), watchDelayedScores(), noticeScoring(), mayHaveTable(), tableLeagues(), parseTable(), loadTeamTables(), teamFor(), teamGames(), teams(), +6
+- `SportsRepositoryScores.kt`: rebuildLiveScores(), watchDelayedScores(), noticeScoring(), mayHaveTable(), tableLeagues(), parseTable(), loadTeamTables(), teamFor(), teamGames(), teams(), +9
 - `SportsRepositorySettings.kt`: updateFollows(), toggleTeam(), moveRow(), setPins(), toggleLeague(), addWord(), removeWord(), markSetUp(), isReminded(), toggleReminder(), +14
 - `SportsRepositoryUpdates.kt`: updateLoop(), updateOnce(), focused, focusLeague(), leagueSettled(), updateRugbyLive(), otherLeagueEvery(), lastChecked(), sameAsLast(), saveGames(), +15
 - `SportsStrings.kt`: SportsStrings, sportsText()
@@ -1141,6 +1142,10 @@ shared helpers: `docs/HELPERS.md`.
 ## app/src/test/java/com/nuvio/tv/livetv/player
 
 - `LiveVideoZoomViewModelTest.kt`: LiveVideoZoomViewModelTest
+
+## app/src/test/java/com/nuvio/tv/livetv/sports
+
+- `SportsGameChannelSearchesTest.kt`: SportsGameChannelSearchesTest
 
 ## app/src/test/java/com/nuvio/tv/livetv/sync
 
@@ -2472,7 +2477,7 @@ shared helpers: `docs/HELPERS.md`.
 - `MuiGuide.kt`: MuiGuide(), MuiGuideShowMenu(), GuideProgramDescription(), guideRenderWindow(), archiveRenderWindow(), guideHistoryStart(), guideRowShows(), adjacentGuideShow(), canStepLeft(), GuideTitlePace, +6
 - `MuiGuideDisplay.kt`: MuiDisplayTab, MuiGuideDisplayPanel()
 - `MuiHighlights.kt`: HighlightsRow()
-- `MuiKit.kt`: MuiThemeColors, Mui, MuiScale(), LocalMuiK, LocalMuiScaled, MuiTopClock(), muiScreenBackground(), muiCard(), MuiMargin, MuiTopBarHeight, +49
+- `MuiKit.kt`: MuiThemeColors, Mui, MuiScale(), LocalMuiK, LocalMuiScaled, MuiTopClock(), BackdropCoat, keep(), muiScreenBackground(), muiCard(), +51
 - `MuiLeagueBadge.kt`: LeagueBadgeWindow, LEAGUE_MARK_FRACTION, knownLeagueBadge(), loadBadge(), GameLeagueBadge()
 - `MuiLeagueList.kt`: LeagueOrigin, MuiTopFootball, leagueOrigin(), MuiCountryRank(), MuiLeagueList()
 - `MuiLeagueNetworks.kt`: MuiLeagueNetworks(), MuiNetworkPicker(), MuiNetworkMenu(), MuiSportsVideo()
@@ -2489,7 +2494,7 @@ shared helpers: `docs/HELPERS.md`.
 - `MuiSettingRows.kt`: MuiSettingsGroup(), MuiSwitchRow(), MuiActionRow(), MuiChoiceRow()
 - `MuiSports.kt`: CARD_W, CARD_H, MuiSportsScreen(), rightEdgeFade(), sportVector(), rememberLeagueLogo(), rememberTeamLogoUrl(), MuiTeamLogo(), sportsGradient(), shortChannelName(), +20
 - `MuiSportsPanel.kt`: MuiSportsSidePanel(), PanelScoreBand()
-- `MuiTheme.kt`: MuiSyncColors(), MuiTheme(), MuiSound, muiKeySound(), MuiPlayingBars(), MuiMarks, MuiLeagueMark(), officialLeagueColor(), lighter(), deepen(), +12
+- `MuiTheme.kt`: MuiSyncColors(), MuiTheme(), MuiSound, muiKeySound(), MuiPlayingBars(), MuiMarks, MuiLeagueMark(), officialLeagueColor(), lighter(), deepen(), +14
 - `MuiTitleHero.kt`: MuiTitleHero()
 - `MuiUfc.kt`: UFC_LEAGUE_ID, MuiUfcPage(), MuiUfcEventPage()
 - `NavChrome.kt`: NavChrome

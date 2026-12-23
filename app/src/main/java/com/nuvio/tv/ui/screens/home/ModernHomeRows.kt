@@ -330,6 +330,7 @@ internal fun ModernRowSection(
                     .distinctUntilChanged()
                     .collect { (lastVisible, total) ->
                         if (total <= 0) return@collect
+                        if (lastVisible >= total - 4) com.nuvio.tv.RemoteMotion.awaitIdle()
                         val rowState = currentRowState.value
                         val isNearEnd = lastVisible >= total - 4
                         if (!isNearEnd) {
@@ -374,6 +375,7 @@ internal fun ModernRowSection(
         ) {
             if (!isActiveRow() || isVerticalRowsScrollingState.value) return@LaunchedEffect
             delay(150) // Wait before spamming image requests to survive rapid vertical D-pad scrolls!
+            com.nuvio.tv.RemoteMotion.awaitIdle()
             val cwWidthPx = with(density) {
                 continueWatchingArtworkWidth(
                     continueWatchingCardStyle, continueWatchingCardWidth, continueWatchingCardHeight

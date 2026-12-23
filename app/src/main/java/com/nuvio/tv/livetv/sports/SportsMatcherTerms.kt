@@ -8,6 +8,7 @@ import com.nuvio.tv.livetv.sports.SportsMatcher.Terms
 import com.nuvio.tv.livetv.sports.SportsMatcher.Companion.GENERIC_EVENT_WORDS
 import com.nuvio.tv.livetv.sports.SportsMatcher.Companion.HOUR
 import com.nuvio.tv.livetv.sports.SportsMatcher.Companion.MATCHUP
+import com.nuvio.tv.livetv.sports.SportsMatcher.Companion.MANY_SPACES
 import com.nuvio.tv.livetv.sports.SportsMatcher.Companion.NAME_NOISE
 import com.nuvio.tv.livetv.sports.SportsMatcher.Companion.NAME_PREFIX
 import com.nuvio.tv.livetv.sports.SportsMatcher.Companion.cleanTitle
@@ -24,24 +25,46 @@ internal fun SportsMatcher.wrestlingTitle(title: String, league: League): Boolea
 }
 /** A channel name without "US:" and quality words, for comparing with show titles. */
 internal fun SportsMatcher.nameNorm(name: String): String =
-    norm(name.replace(NAME_PREFIX, "")).replace(NAME_NOISE, " ").replace(Regex(" +"), " ")
-/**
- * Not a real broadcast of a game or show: a 24/7 channel, a block of 6 hours or more, or a
- * listing that's just the channel's own name ("CINE PRO NXT" on CINE PRO NXT).
- */
-internal fun SportsMatcher.fillerOrLoop(ch: LiveChannel, p: EpgProgram): Boolean {
-    if (com.nuvio.tv.livetv.data.LiveTvPosterResolver.is247(ch)) return true
-    if (p.stopMs - p.startMs >= 6 * HOUR) return true
-    val t = nameNorm(cleanTitle(p.title)).trim()
-    val c = nameNorm(ch.name).trim()
-    if (t.isEmpty() || c.isEmpty()) return t.isEmpty()
-    if (t == c) return true
-    // A team's own channel ("ATLANTA HAWKS") showing its game ("Atlanta Hawks @ Orlando
-    // Magic"): a real game, not the channel's name repeated.
-    if (MATCHUP.containsMatchIn(" " + norm(p.title.replace("@", " at ")).trim() + " ")) return false
-    // The listing repeats the whole (multi-word) channel name: filler ("CINE PRO NXT").
-    return c.contains(' ') && c.length >= 8 && " $t ".contains(" $c ")
+    norm(name.replace(NAME_PREFIX, "")).replace(NAME_NOISE, " ").replace(MANY_SPACES, " ")
+/** Channels' and shows' names cleaned up for comparing, each worked out once: one pass meets the same ones over and over. */
+internal class Names(private val matcher: SportsMatcher) {
+    private inner class Station(ch: LiveChannel) {
+        val is247 = com.nuvio.tv.livetv.data.LiveTvPosterResolver.is247(ch)
+        val padded = matcher.nameNorm(ch.name)
+        val name = padded.trim()
+    }
+    private inner class Title(title: String) {
+        val name = matcher.nameNorm(SportsMatcher.cleanTitle(title)).trim()
+        val matchup by lazy(LazyThreadSafetyMode.NONE) {
+            MATCHUP.containsMatchIn(" " + norm(title.replace("@", " at ")).trim() + " ")
+        }
+    }
+    private val stations = HashMap<String, Station>()
+    private val titles = HashMap<String, Title>()
+
+    private fun station(ch: LiveChannel) = stations.getOrPut(ch.key) { Station(ch) }
+    fun of(ch: LiveChannel): String = station(ch).padded
+
+    /**
+     * Not a real broadcast of a game or show: a 24/7 channel, a block of 6 hours or more, or a
+     * listing that's just the channel's own name ("CINE PRO NXT" on CINE PRO NXT).
+     */
+    fun fillerOrLoop(ch: LiveChannel, p: EpgProgram): Boolean {
+        val station = station(ch)
+        if (station.is247) return true
+        if (p.stopMs - p.startMs >= 6 * HOUR) return true
+        val title = titles.getOrPut(p.title) { Title(p.title) }
+        val t = title.name
+        val c = station.name
+        if (t.isEmpty() || c.isEmpty()) return t.isEmpty()
+        if (t == c) return true
+        // The listing repeats the whole (multi-word) channel name: filler ("CINE PRO NXT"). But a
+        // team's own channel ("ATLANTA HAWKS") showing its game ("Atlanta Hawks @ Orlando
+        // Magic") is a real game, not the channel's name repeated.
+        return c.contains(' ') && c.length >= 8 && " $t ".contains(" $c ") && !title.matchup
+    }
 }
+
 internal fun SportsMatcher.termsFor(ev: SportsEvent): Terms {
     val league = SportsCatalog.league(ev.leagueId)
     val leagueWords = league?.guideWords.orEmpty().map { norm(it).trim() }.filter { it.length >= 2 }

@@ -8,10 +8,25 @@ import com.nuvio.tv.R
 
 internal fun SportsFeeds.Companion.parseIso(s: String?): Long? {
     if (s.isNullOrBlank()) return null
+    plainIso(s)?.let { return it }
     for (f in isoFormatters.get()) {
         runCatching { return f.parse(s)?.time }
     }
     return null
+}
+/** "2026-12-21T18:30Z", what the feeds nearly always send, without the date formatter; null for anything else. */
+private fun plainIso(s: String): Long? {
+    if (s.length != 17 || s[4] != '-' || s[7] != '-' || s[10] != 'T' || s[13] != ':' || s[16] != 'Z') return null
+    fun digits(from: Int, until: Int): Int {
+        var n = 0
+        for (i in from until until) { val c = s[i]; if (c !in '0'..'9') return -1; n = n * 10 + (c - '0') }
+        return n
+    }
+    val year = digits(0, 4); val month = digits(5, 7); val day = digits(8, 10)
+    val hour = digits(11, 13); val minute = digits(14, 16)
+    if (year < 1970 || month !in 1..12 || day < 1 || hour !in 0..23 || minute !in 0..59) return null
+    if (day > java.time.YearMonth.of(year, month).lengthOfMonth()) return null
+    return java.time.LocalDate.of(year, month, day).toEpochDay() * 86_400_000L + (hour * 60 + minute) * 60_000L
 }
 internal fun SportsFeeds.Companion.hexColor(s: String?): Long? {
     val h = s?.trim()?.removePrefix("#") ?: return null
@@ -64,8 +79,8 @@ internal fun SportsFeeds.Companion.pickLogo(logos: JSONArray): String? {
     }
     return first
 }
-internal fun SportsFeeds.Companion.parseTeams(league: League, raw: String): List<TeamInfo> {
-    val teams = JSONObject(raw).optJSONArray("sports")?.optJSONObject(0)
+internal fun SportsFeeds.Companion.parseTeams(league: League, reply: SportsReply): List<TeamInfo> {
+    val teams = reply.read(JsonSkim.TEAMS).optJSONArray("sports")?.optJSONObject(0)
         ?.optJSONArray("leagues")?.optJSONObject(0)?.optJSONArray("teams") ?: return emptyList()
     return (0 until teams.length()).mapNotNull { i -> team(league, teams.optJSONObject(i)?.optJSONObject("team")) }
         .filter { it.fullName.isNotBlank() }
@@ -84,8 +99,8 @@ internal fun SportsFeeds.Companion.brandLogo(leagueId: String, title: String): S
  * A team's schedule from ESPN. Each game goes under its own competition when the feed
  * says which (a Champions League game in Arsenal's schedule), otherwise under [league].
  */
-internal fun SportsFeeds.Companion.parseSchedule(league: League, raw: String): List<SportsEvent> {
-    val events = JSONObject(raw).optJSONArray("events") ?: return emptyList()
+internal fun SportsFeeds.Companion.parseSchedule(league: League, reply: SportsReply): List<SportsEvent> {
+    val events = reply.read(JsonSkim.SCHEDULE).optJSONArray("events") ?: return emptyList()
     val prefix = league.espnPath?.substringBefore('/') ?: return emptyList()
     val out = ArrayList<SportsEvent>()
     for (i in 0 until events.length()) {
@@ -97,8 +112,12 @@ internal fun SportsFeeds.Companion.parseSchedule(league: League, raw: String): L
     }
     return out
 }
-internal fun SportsFeeds.Companion.parseScoreboard(league: League, raw: String): List<SportsEvent> {
-    val root = JSONObject(raw)
+internal fun SportsFeeds.Companion.parseScoreboard(league: League, raw: String): List<SportsEvent> = parseScoreboard(league, JSONObject(raw))
+
+internal fun SportsFeeds.Companion.parseScoreboard(league: League, reply: SportsReply): List<SportsEvent> =
+    parseScoreboard(league, reply.read(JsonSkim.SCOREBOARD))
+
+private fun SportsFeeds.Companion.parseScoreboard(league: League, root: JSONObject): List<SportsEvent> {
     if (!leagueLogos.containsKey(league.id)) runCatching {
         val logos = root.optJSONArray("leagues")?.optJSONObject(0)?.optJSONArray("logos")
         if (logos != null && logos.length() > 0) {

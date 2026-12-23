@@ -3,6 +3,7 @@ package com.nuvio.tv.livetv.sports
 import android.content.Context
 import android.util.Log
 import com.nuvio.tv.core.performance.PerformanceMode
+import com.nuvio.tv.livetv.data.dropSportsRows
 import com.nuvio.tv.livetv.data.EpgDatabase
 import com.nuvio.tv.livetv.data.LiveTvChannelStore
 import com.nuvio.tv.livetv.data.LiveTvPreferences
@@ -78,13 +79,19 @@ class SportsRepository @Inject constructor(
     internal val dir: File get() = sportsDir.apply { mkdirs() }
     // Targeted searches use the shared caches and supply their own cancellation context.
     internal val automaticMatchJob = ThreadLocal<kotlinx.coroutines.Job?>()
-    // Keep the optional guide index and parity checks on the existing test-channel gate.
-    internal val matcher = SportsMatcher(guideDb, sportsDir, sportsTable = com.nuvio.tv.BuildConfig.NUVIO_CHANNEL == "test",
-        validateSportsTable = com.nuvio.tv.BuildConfig.NUVIO_CHANNEL == "test",
-        lowRam = PerformanceMode.lightBox, checkpoint = {
-            automaticMatchJob.get()?.ensureActive()
-            matchingCheckpoint()
-        })
+    // Without the optional guide index, in every build. On a big guide it filled up after about 28 s of
+    // work, was thrown away, and was started again at the next search; reading the guide itself takes one.
+    internal val matcher = SportsMatcher(guideDb, sportsDir, lowRam = PerformanceMode.lightBox, checkpoint = ::matcherStep)
+    /** The long part of a search is running (the quick channels before it are not held back). */
+    @Volatile internal var guideSearch = false
+    internal val matcherPace = com.nuvio.tv.livetv.data.BackgroundWork.RemotePacer()
+
+    /** Between the matcher's own small steps: stop for a movie, and make room for someone moving around. */
+    internal fun matcherStep() {
+        automaticMatchJob.get()?.ensureActive()
+        matchingCheckpoint()
+        if (guideSearch) matcherPace.step()
+    }
 
     internal fun matchingCheckpoint() {
         if (com.nuvio.tv.livetv.data.BackgroundWork.onDemandPlaying.value) throw SportsMatchDeferred()
@@ -614,6 +621,7 @@ class SportsRepository @Inject constructor(
                     "${first.size} of the page's own in ${(tFirst - t0) / 1000.0} s)"
             )
             awaitFirstRound()
+            scope.launch(com.nuvio.tv.livetv.data.BackgroundWork.quiet) { runCatching { guideDb.dropSportsRows() } }
             runCatching { updateLoop() }.onFailure { Log.w(TAG, "Sports updates stopped", it) }
         }
         scope.launch { matchLoop() }
@@ -711,7 +719,7 @@ class SportsRepository @Inject constructor(
 
     private var lastSummary: String? = null
 
-    internal suspend fun runMatch(quickOnly: Boolean = false) = withContext(if (pageOnly()) Dispatchers.Default else com.nuvio.tv.livetv.data.BackgroundWork.quiet) {
+    internal suspend fun runMatch(quickOnly: Boolean = false) = withContext(com.nuvio.tv.livetv.data.BackgroundWork.quiet) {
         matchingCheckpoint()
         val live = prefs.settings.first()
         val user = prefs.userState.first()
@@ -771,12 +779,15 @@ class SportsRepository @Inject constructor(
                 delay(500)
             }
             matchingCheckpoint()
+            com.nuvio.tv.livetv.data.BackgroundWork.awaitRemoteQuiet()
+            guideSearch = true
             matcher.configureTable(matchingEvents, guideLeagues, f.words, now, gentle = !pageOnly())
             // All three days from one read of the guide (none at all when it hasn't changed).
             val listings = sportsCatching {
                 matcher.guideListingsDays((-1..1).map { dayStart(it) to dayStart(it + 1) }, guideLeagues, f.words, keys, shift, now)
             }.getOrNull()
             matchingCheckpoint()
+            com.nuvio.tv.livetv.data.BackgroundWork.awaitRemoteQuiet()
             publishGuide(listings)
             val result = matcher.match(
                 SportsMatcher.Input(
@@ -818,6 +829,7 @@ class SportsRepository @Inject constructor(
             }
             rebuildLiveScores()
         } finally {
+            guideSearch = false
             _matching.value = false
         }
     }
@@ -915,12 +927,12 @@ class SportsRepository @Inject constructor(
             if (!mayHaveTable(league)) return@withContext null
             val file = File(dir, "table_${safe(leagueId)}.json")
             val raw = runCatching {
-                if (leagueId.startsWith("tsdb/")) feeds.footballLeagueRaw(leagueId.removePrefix("tsdb/"))
+                if (leagueId.startsWith("tsdb/")) SportsReply.of(feeds.footballLeagueRaw(leagueId.removePrefix("tsdb/")))
                 else feeds.standingsRaw(Standings.espnUrl(league) ?: return@withContext null)
             }.getOrElse { e ->
                 Log.w(TAG, "Table for $leagueId failed: ${describe(e)}")
                 // No connection: the last copy (it says how old it is on the page).
-                val old = runCatching { file.takeIf { it.exists() }?.readText() }.getOrNull()
+                val old = runCatching { file.takeIf { it.exists() }?.let { SportsReply.of(it).splitLine() } }.getOrNull()
                 // ESPN answered with an error (HTTP 400 for the leagues it has no table for) and there is no copy: TheSportsDB's table.
                 if (old == null) tsdbTable(league, now)?.let { st -> _standings.update { it + (leagueId to st) }; return@withContext st }
                 // ESPN said plainly it has no table (HTTP 400/404, or no table in the other feeds) and TheSportsDB has none
@@ -929,8 +941,8 @@ class SportsRepository @Inject constructor(
                     val msg = e.message.orEmpty()
                     if (msg == "no table" || msg.startsWith("HTTP 400") || msg.startsWith("HTTP 404")) noTable[leagueId] = now
                 }
-                val at = old?.substringBefore('\n')?.toLongOrNull() ?: return@withContext _standings.value[leagueId]
-                return@withContext (parseTable(league, old!!.substringAfter('\n'), at) ?: _standings.value[leagueId])
+                val at = old?.first?.toLongOrNull() ?: return@withContext _standings.value[leagueId]
+                return@withContext (parseTable(league, old.second, at) ?: _standings.value[leagueId])
                     ?.also { st -> _standings.update { it + (leagueId to st) } }
             }
             var table = parseTable(league, raw, now)
@@ -940,7 +952,7 @@ class SportsRepository @Inject constructor(
                 noTable[leagueId] = now
                 return@withContext null
             }
-            runCatching { file.writeText("$now\n$raw") }
+            runCatching { raw.saveTo(file, "$now\n") }
             // Form (the last five as squares): ESPN's tables don't have it, so it comes from the last
             // six weeks' results (one request).
             if (table.kind != StandingsKind.RACING && table.source == "ESPN") {

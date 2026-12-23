@@ -1817,6 +1817,7 @@ open class MainActivity : ComponentActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        RemoteMotion.observe(event)
         if (launcher.onDispatchKeyEvent(event)) return true
         // Remember when the remote was last used (the home screen's Live TV row
         // only claims the first highlight while nobody has pressed anything yet).

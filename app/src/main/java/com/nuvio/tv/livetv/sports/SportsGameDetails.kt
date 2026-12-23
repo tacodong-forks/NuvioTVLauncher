@@ -376,7 +376,7 @@ internal fun PlayRow(p: ScoringPlay, sport: Sport, sides: List<Side> = emptyList
  */
 @Composable
 internal fun rememberScoringPlays(ev: SportsEvent, hideScores: Boolean, viewModel: SportsViewModel): List<ScoringPlay> {
-    var plays by remember(ev.id) { mutableStateOf<List<ScoringPlay>>(emptyList()) }
+    var plays by remember(ev.id) { mutableStateOf(if (hideScores) emptyList() else viewModel.knownPlays(ev)) }
     val latest = androidx.compose.runtime.rememberUpdatedState(ev)
     LaunchedEffect(ev.id, ev.state, ev.away?.score, ev.home?.score, hideScores) {
         if (hideScores) return@LaunchedEffect

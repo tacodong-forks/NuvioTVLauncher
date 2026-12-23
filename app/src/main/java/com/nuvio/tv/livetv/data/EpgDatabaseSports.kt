@@ -30,4 +30,20 @@ fun EpgDatabase.sportsRowsWords(): Set<String> = runCatching {
     readableDatabase.rawQuery("SELECT w FROM sports_words", null).use { c -> while (c.moveToNext()) out += c.getString(0) }
     out
 }.getOrDefault(emptySet())
+/** Removes the sports-shows table an earlier test build left behind, finished or not (up to 200,000 shows). */
+fun EpgDatabase.dropSportsRows() {
+    val db = writableDatabase
+    val there = db.rawQuery("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sports_rows'", null).use { it.moveToFirst() }
+    if (!there) return
+    db.beginTransaction()
+    try {
+        db.delete("meta", "k = ?", arrayOf("sports_rows"))
+        db.execSQL("DROP TABLE sports_rows")
+        db.execSQL("DROP TABLE IF EXISTS sports_words")
+        db.setTransactionSuccessful()
+    } finally {
+        db.endTransaction()
+    }
+}
+
 fun EpgDatabase.startSportsRows(): SportsRowsWriter = SportsRowsWriter()

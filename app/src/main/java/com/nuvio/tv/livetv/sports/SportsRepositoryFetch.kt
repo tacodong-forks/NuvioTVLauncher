@@ -90,7 +90,7 @@ internal fun SportsRepository.applyTsdbIndex(raw: String): Boolean {
  * A league's games for the three days around today: one request for the whole range; if the
  * feed won't take that, one request per day; failing that, whatever day the feed picks.
  */
-internal suspend fun SportsRepository.fetchScoreboard(l: League, @Suppress("UNUSED_PARAMETER") from: String, @Suppress("UNUSED_PARAMETER") to: String, days: List<String>): List<String> {
+internal suspend fun SportsRepository.fetchScoreboard(l: League, @Suppress("UNUSED_PARAMETER") from: String, @Suppress("UNUSED_PARAMETER") to: String, days: List<String>): List<SportsReply> {
     // ESPN turns down a range of days ("20261019-20261021": HTTP 400, in every league), so
     // a day at a time (the ESPN check in nuvio-data showed it). The days are independent
     // requests, so they go out together: the wait is one round trip, not three.
@@ -120,7 +120,7 @@ internal suspend fun SportsRepository.fetchScoreboard(l: League, @Suppress("UNUS
  * job being a few minutes behind, doesn't turn into a direct ESPN call for every one of the
  * ~150 leagues this covers, every few minutes.
  */
-internal fun SportsRepository.fetchViaSharedCache(l: League, days: List<String>, now: Long, directProblem: String? = null): List<String>? {
+internal fun SportsRepository.fetchViaSharedCache(l: League, days: List<String>, now: Long, directProblem: String? = null): List<SportsReply>? {
     scoreCheckpoint(l.id)
     // days = [yesterday, today, tomorrow]; today can go a little longer between shared
     // refreshes than the app would ask for it itself, edge days much longer still.
@@ -132,7 +132,7 @@ internal fun SportsRepository.fetchViaSharedCache(l: League, days: List<String>,
         return fetchViaSharedCache(l, days, now, directProblem)
     }
     val found = read?.raws.orEmpty()
-    val byDay = days.map { d -> d to found[d] }
+    val byDay = days.map { d -> d to found[d]?.let(SportsReply::of) }
     val have = byDay.mapNotNull { it.second }
     val missing = byDay.filter { it.second == null }.map { it.first }
     if (missing.isEmpty()) return have
@@ -158,7 +158,7 @@ internal fun SportsRepository.fetchViaSharedCache(l: League, days: List<String>,
  * a schedule, not a live score), falling back to a direct day-at-a-time ESPN call only for a
  * day the cache hasn't reached yet, once this league's own week data has gone stale.
  */
-internal suspend fun SportsRepository.fetchWeekViaSharedCache(l: League, singleDays: List<String>, now: Long): List<String>? {
+internal suspend fun SportsRepository.fetchWeekViaSharedCache(l: League, singleDays: List<String>, now: Long): List<SportsReply>? {
     com.nuvio.tv.livetv.data.BackgroundWork.awaitOnDemandIdle()
     val read = feeds.espnSharedRead(l.id, "week", singleDays, now) { 6 * HOUR }
     if (read?.unchanged == true) {
@@ -167,7 +167,7 @@ internal suspend fun SportsRepository.fetchWeekViaSharedCache(l: League, singleD
         return fetchWeekViaSharedCache(l, singleDays, now)
     }
     val found = read?.raws.orEmpty()
-    val byDay = singleDays.map { d -> d to found[d] }
+    val byDay = singleDays.map { d -> d to found[d]?.let(SportsReply::of) }
     val have = byDay.mapNotNull { it.second }
     val missing = byDay.filter { it.second == null }.map { it.first }
     if (missing.isEmpty()) return have
@@ -287,7 +287,7 @@ internal fun SportsRepository.readSavedAhead(f: SportsFollows): Map<String, Leag
             if (!file.exists()) continue
             runCatching {
                 if (now - file.lastModified() > 7 * DAY) return@runCatching
-                val (savedAt, games) = readGames(l, file.readText(), "ah|$key") ?: return@runCatching
+                val (savedAt, games) = readGames(l, file, "ah|$key") ?: return@runCatching
                 out[key] = LeagueData(games, savedAt, null)
             }
         }
@@ -300,7 +300,7 @@ internal fun SportsRepository.readSavedWeek(l: League, now: Long): LeagueData? {
     if (!file.exists()) return null
     return runCatching {
         if (now - file.lastModified() > 3 * DAY + HOUR) return@runCatching null
-        val (savedAt, games) = readGames(l, file.readText(), "wk|" + l.id) ?: return@runCatching null
+        val (savedAt, games) = readGames(l, file, "wk|" + l.id) ?: return@runCatching null
         // Checked since without a change: as fresh as that check.
         val at = maxOf(savedAt, file.lastModified())
         if (now - at > 3 * DAY) return@runCatching null
@@ -327,7 +327,7 @@ internal fun SportsRepository.readSavedMine(f: SportsFollows) {
         if (!file.exists()) continue
         runCatching {
             if (now - file.lastModified() > 2 * DAY) return@runCatching
-            val (savedAt, games) = readGames(l, file.readText(), "pa|$id") ?: return@runCatching
+            val (savedAt, games) = readGames(l, file, "pa|$id") ?: return@runCatching
             wk["p|$id"] = LeagueData(games, savedAt, null)
         }
     }
@@ -340,10 +340,9 @@ internal fun SportsRepository.readSavedMine(f: SportsFollows) {
         val rawFile = File(dir, "ts_${safe(t.key)}.json")
         if (quick.exists() && (!rawFile.exists() || quick.lastModified() >= rawFile.lastModified() - 5_000L)) {
             val got = runCatching {
-                val text = quick.readText()
-                val nl = text.indexOf('\n')
-                val at = text.substring(1, nl).toLong()
-                SportsEventCodec.decode(text.substring(nl + 1))?.let { LeagueData(it, at, null) }
+                val (head, saved) = SportsReply.of(quick).splitLine()
+                val at = head.substring(1).toLong()
+                SportsEventCodec.decode(saved)?.let { LeagueData(it, at, null) }
             }.getOrNull()
             if (got != null) { sched[t.key] = got; continue }
         }
@@ -355,7 +354,7 @@ internal fun SportsRepository.readSavedMine(f: SportsFollows) {
             val at = text.substring(0, nl).toLong()
             val raws = text.substring(nl + 1).split(RAW_SEP).mapNotNull { part ->
                 val tab = part.indexOf('\t')
-                if (tab <= 0) null else SportsCatalog.league(part.substring(0, tab))?.let { it to part.substring(tab + 1) }
+                if (tab <= 0) null else SportsCatalog.league(part.substring(0, tab))?.let { it to SportsReply.of(part.substring(tab + 1)) }
             }
             if (raws.isNotEmpty()) {
                 val worked = LeagueData(mergeSchedule(raws), at, null)
@@ -382,7 +381,7 @@ internal fun SportsRepository.readSavedLeague(l: League, now: Long): LeagueData?
     return runCatching {
         // Too old to be worth reading (saved more than 2 days ago).
         if (now - file.lastModified() > 2 * DAY + HOUR) return@runCatching null
-        val (savedAt, games) = readGames(l, file.readText(), "sb|" + l.id) ?: return@runCatching null
+        val (savedAt, games) = readGames(l, file, "sb|" + l.id) ?: return@runCatching null
         // Checked since without a change: as fresh as that check.
         val at = maxOf(savedAt, file.lastModified())
         if (now - at > 2 * DAY) return@runCatching null
