@@ -45,12 +45,14 @@ shared helpers: `docs/HELPERS.md`.
 
 ## tv
 
+- `GpuWake.kt`: RestDetector, GpuWake
 - `LocaleCache.kt`: LocaleCache
 - `MainSidebarLegacy.kt`: LegacySidebarScaffold(), classicSidebarRoom()
 - `MainSidebarModern.kt`: ModernSidebarScaffold()
 - `MainSidebarParts.kt`: SidebarFocusRecoveryEffect(), navigateToDrawerRoute(), isBlockedContentKey(), DrawerItemIcon()
 - `ModernSidebarOpenScroll.kt`: ModernSidebarOpenScroll()
 - `NuTubeLabel.kt`: NUTUBE_LABEL, sidebarLabelText(), sidebarLabelInline()
+- `RemoteMotion.kt`: BurstDetector, RemoteMotion
 - `StartupSplashOverlay.kt`: StartupSplashOverlay()
 
 ## tv/cameras
@@ -366,6 +368,7 @@ shared helpers: `docs/HELPERS.md`.
 - `EpgDatabaseSources.kt`: startSource(), markUnfinishedDead(), sourceState(), sourceExtraIds(), sourceChannels(), guideChannels(), releaseUnused(), applyGuide(), sameGuideLinks(), putAuto(), +4
 - `EpgDatabaseSports.kt`: ensureSportsTables(), sportsRowsInfo(), sportsRowsWords(), dropSportsRows(), startSportsRows()
 - `EpgDatabaseWrites.kt`: putChannelRange(), deleteChannels(), purgeDead(), purgeDeadNow(), emptyOut(), emptyOutNow(), gently(), clearUpLater(), tidy(), bindListing(), +3
+- `ListingText.kt`: ListingText
 - `LiveTvPreferencesCalendar.kt`: mineOrShared(), editMine(), editCalendarFollows(), editCalendarHiddenShows(), editCalendarChannelPicks(), editTitleMatchFixes(), editRecordingWatched(), editCalendarPlans(), saveListChannelDefs(), writeSettings()
 - `LiveTvPreferencesChannelState.kt`: setChannelHidden(), updateHiddenGroups(), updateHiddenChannels(), clearHiddenChannels(), setPlaylistShownOn(), setGroupHidden(), setGroupFavorite(), clearHiddenGroups(), setFavoritesIn(), moveFavorite(), +7
 - `LiveTvPreferencesChannels.kt`: setChannelName(), catchupLinkForms(), setCatchupLinkForm(), forgetLearnedCatchupHls(), forgetLearnedCatchupHlsOnce(), setChannelLogo(), setChannelNumber(), setChannelNumbers(), setGroupName(), moveGroup(), +8
@@ -470,11 +473,13 @@ shared helpers: `docs/HELPERS.md`.
 
 - `SportsBackdrop.kt`: SportsBackdropPainter, SportsBackdrop(), gameGlowColors(), SportsTableGlow
 - `SportsChannelDialogs.kt`: FixChannelDialog(), ChannelLine(), EndedGameChannelsDialog(), ChannelPickerDialog()
+- `SportsClock.kt`: SportsClock
 - `SportsFeedsEspn.kt`: parseIso(), hexColor(), team(), pickLogo(), parseTeams(), brandLogo(), parseSchedule(), parseScoreboard(), overallRecord(), offensiveTeam(), +1
 - `SportsFeedsFootball.kt`: safeFileId(), clubColor(), clubAbbr(), parseFootballIndex(), clubTeam(), parseFootballLeague(), tsdbSummary()
 - `SportsFeedsRaces.kt`: sessionOf(), raceWeekend(), standingsOf(), matchesOf(), progressOf(), playTextCode()
 - `SportsFeedsSummary.kt`: parseSummary(), periodLabel(), parseFixtures()
 - `SportsFeedsWrestling.kt`: wrestlingLeague(), parseWrestling()
+- `SportsGameChannelSearches.kt`: SportsGameChannelSearches
 - `SportsGameDetails.kt`: WATCH_WIDTH, TEAM_WASH_HEIGHT, GamePreviewHeader(), TeamColourWash(), periodsAddUp(), periodHeading(), PeriodTable(), ScrollingDetails(), standingPosWidth(), StandingRow(), +2
 - `SportsGamePage.kt`: GamePage()
 - `SportsHub.kt`: SportsHub(), SportsScoresToggle(), SportsHubHeader(), ScoreboardStrip(), SportsPill()
@@ -485,6 +490,7 @@ shared helpers: `docs/HELPERS.md`.
 - `SportsOtherFeeds.kt`: OtherFeeds
 - `SportsPageWash.kt`: SportsPageWash, drawTeamWash()
 - `SportsPressGuard.kt`: swallowPressFromBefore()
+- `SportsReply.kt`: SportsReply, JsonSkim
 - `SportsRepositoryEvents.kt`: guideEvents(), publishGuide(), selectedListingContext(), selectedFixtureEvents(), reminderEvents(), matchingInputEvents(), restFingerprint(), plainEvents(), timed(), sameShowShifted(), +5
 - `SportsRepositoryFetch.kt`: updateTsdb(), applyTsdbIndex(), fetchScoreboard(), fetchViaSharedCache(), fetchWeekViaSharedCache(), plainReason(), EMPTY_BRACKETS, describe(), coroutineScopeFetch(), updateTeamColors(), +13
 - `SportsRepositoryGames.kt`: openGame(), findChannelsNow(), findOnce(), vodFresh(), warmGame(), cancelPendingReplayPrefetch(), lookForVideos(), playableVideo(), lookInAddons(), closeGame(), +7
@@ -583,6 +589,7 @@ shared helpers: `docs/HELPERS.md`.
 - `SkinFrost.kt`: Frost, rememberFrost()
 - `SkinSurfaces.kt`: SkinPanelKind, skinPanel(), skinControlBorder(), skinFocusFill(), skinControlRing(), skinNavFill(), skinNavContent()
 - `ThemeGlow.kt`: dimGlow(), ProfileGlowBackground()
+- `VisibleFocusIndices.kt`: rememberVisibleFocusIndices()
 
 ## tv/ui/components/posteroptions
 
@@ -998,6 +1005,11 @@ shared helpers: `docs/HELPERS.md`.
 
 - `LauncherUpdateBannerHost.kt`: LauncherUpdateBannerHost()
 
+## app/src/test/java/com/nuvio/tv
+
+- `BurstDetectorTest.kt`: BurstDetectorTest
+- `RestDetectorTest.kt`: RestDetectorTest
+
 ## app/src/test/java/com/nuvio/tv/cameras
 
 - `CameraPhoneServerTest.kt`: CameraPhoneServerTest
@@ -1110,6 +1122,10 @@ shared helpers: `docs/HELPERS.md`.
 
 - `ServerExternalPlaybackTest.kt`: ServerExternalPlaybackTest
 
+## app/src/test/java/com/nuvio/tv/data/repository
+
+- `MetaRepositoryInFlightTest.kt`: MetaRepositoryInFlightTest
+
 ## app/src/test/java/com/nuvio/tv/domain/model
 
 - `ScoutAskOnCloseTest.kt`: ScoutAskOnCloseTest
@@ -1129,7 +1145,10 @@ shared helpers: `docs/HELPERS.md`.
 
 ## app/src/test/java/com/nuvio/tv/livetv/data
 
+- `EpgGuideReadTest.kt`: EpgGuideReadTest
+- `GuideMergedHitsTest.kt`: GuideMergedHitsTest
 - `LiveTvPrivatePlaylistsTest.kt`: LiveTvPrivatePlaylistsTest
+- `RemotePacerTest.kt`: RemotePacerTest
 
 ## app/src/test/java/com/nuvio/tv/livetv/home
 
@@ -1151,6 +1170,12 @@ shared helpers: `docs/HELPERS.md`.
 ## app/src/test/java/com/nuvio/tv/livetv/player
 
 - `LiveVideoZoomViewModelTest.kt`: LiveVideoZoomViewModelTest
+
+## app/src/test/java/com/nuvio/tv/livetv/sports
+
+- `SportsClockTest.kt`: SportsClockTest
+- `SportsGameChannelSearchesTest.kt`: SportsGameChannelSearchesTest
+- `SportsReplyTest.kt`: SportsReplyTest
 
 ## app/src/test/java/com/nuvio/tv/livetv/sync
 
@@ -1528,12 +1553,10 @@ shared helpers: `docs/HELPERS.md`.
 
 ## tv
 
-- `GpuWake.kt`: RestDetector, GpuWake
 - `LaunchIntentReplay.kt`: isFreshLaunchIntent()
 - `MainActivity.kt`: LocalSidebarExpanded, LocalRootContentInset, LocalForkPageInset, LocalOpenSidebar, LocalContentFocusRequester, SplashBackground, LocalSplashBackground, SIDEBAR_AUTO_COLLAPSE_DELAY_MS, SIDEBAR_FOCUS_RECOVERY_ATTEMPTS, DrawerItem, +3
 - `ModernSidebarBlurPanel.kt`: ModernSidebarBlurPanel()
 - `NuvioApplication.kt`: NuvioApplication
-- `RemoteMotion.kt`: BurstDetector, RemoteMotion
 - `SidebarLabels.kt`: SidebarLabelSizes, SidebarLabel()
 
 ## tv/core/auth
@@ -2388,7 +2411,6 @@ shared helpers: `docs/HELPERS.md`.
 - `GuideRefreshQueue.kt`: GuideRefreshRequest, GuideRefreshQueue
 - `GuideUploads.kt`: GuideUploads
 - `GuideWindowLease.kt`: GuideWindowLease
-- `ListingText.kt`: ListingText
 - `LiveTv247Matcher.kt`: LiveTv247Matcher
 - `LiveTvChannelStore.kt`: LiveTvChannelStore
 - `LiveTvHeap.kt`: isSmallLiveTvHeap()
@@ -2673,7 +2695,6 @@ shared helpers: `docs/HELPERS.md`.
 - `SportsChannelIndex.kt`: SportsChannelIndex
 - `SportsChannelRegion.kt`: ChannelRegions, RegionButton(), RegionDialog()
 - `SportsChannelSort.kt`: SportsChannelSort
-- `SportsClock.kt`: SportsClock
 - `SportsDesign.kt`: SportsLook, SportsSpace, bandColor(), sportsFrame(), LeagueMark(), EventMark(), TeamLogo(), SportsBadge(), PlayingBadge(), ScoreLabel(), +27
 - `SportsDiskCache.kt`: SportsDiskCache
 - `SportsEventCodec.kt`: SportsEventCodec
@@ -2682,7 +2703,6 @@ shared helpers: `docs/HELPERS.md`.
 - `SportsFeedCache.kt`: SportsFeedCache
 - `SportsFeeds.kt`: ScoringPlay, SportsFeeds
 - `SportsFetchPlan.kt`: SportsFetchPlan
-- `SportsGameChannelSearches.kt`: SportsGameChannelSearches
 - `SportsGameExtras.kt`: rememberGameExtras(), ExtrasPanel, gameExtrasPanels(), gameExtrasTabs(), ExtrasBox(), ExtrasRow()
 - `SportsGamePanel.kt`: GamePanelTab, LiveGamePanel(), EventsView(), withExtraMoments()
 - `SportsGameParts.kt`: GuideKind, GuideLine, guideColor(), guideLine(), GuideLineText(), stripGames(), GamesStrip(), GameTabButton(), GameChannelsDialog()
@@ -2722,7 +2742,6 @@ shared helpers: `docs/HELPERS.md`.
 - `SportsProbeHost.kt`: SportsProbeHost
 - `SportsRecord.kt`: SportsRecordings, isRecording(), RecordDialog(), RecBadge()
 - `SportsReplayPrefetch.kt`: SportsReplayPrefetch
-- `SportsReply.kt`: SportsReply, JsonSkim
 - `SportsReportedQuality.kt`: SportsReportedQuality, reportedSportsQuality(), withoutSportsQualityTags(), sportsMatchQuality()
 - `SportsRepository.kt`: SportsRepository, SportsAlert, LIKELY_SCORE, OVERRUN_GRACE_MS, SportsLive
 - `SportsRowSnapshot.kt`: SportsRowSnapshot
@@ -2951,7 +2970,6 @@ shared helpers: `docs/HELPERS.md`.
 - `TrackingAddonConsentDialog.kt`: TrackingAddonConsentDialog()
 - `TrailerPlayer.kt`: TrailerPlayer()
 - `TvReorderList.kt`: TvReorderList(), TvReorderRowCache, shouldSuppressSameRowBringIntoView(), computeAnchoredHeaderScrollPx(), computeCancelScrollTargetPx(), computeSlotTops(), visibleSlotRangeFromTops(), tvReorderDisabledFocusBorder()
-- `VisibleFocusIndices.kt`: rememberVisibleFocusIndices()
 - `WatchedMarker.kt`: WatchedMarker()
 
 ## tv/ui/components/posteroptions
