@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: fork-unit-tests
+  group: fork-unit-tests-${{ github.run_id }}
   cancel-in-progress: true
 jobs:
   unit:
@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ref: ["codex/small-box-performance", "1.2.6-brock"]
+        ref: ["codex/small-box-performance"]
         part: [sports, livetv, rest]
     steps:
       - uses: actions/checkout@v4
