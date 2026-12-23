@@ -1,0 +1,59 @@
+# Fork only, never for upstream: runs the unit tests on the speed branch and on the branch it started from.
+name: "Fork: unit tests"
+on:
+  push:
+    branches: ["ci/unit-tests"]
+permissions:
+  contents: read
+concurrency:
+  group: fork-unit-tests
+  cancel-in-progress: true
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: ["codex/small-box-performance", "1.2.6-brock"]
+        part: [sports, livetv, rest]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+          submodules: recursive
+      - uses: ./.github/actions/android-setup
+      - name: Unit tests
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          touch local.properties local.dev.properties
+          keytool -genkeypair -keystore "$RUNNER_TEMP/k.jks" -storepass android -alias quick -keypass android -dname "CN=Quick check" -keyalg RSA -keysize 2048 -validity 10000 >/dev/null 2>&1
+          export NUVIO_RELEASE_STORE_FILE="$RUNNER_TEMP/k.jks" NUVIO_RELEASE_KEY_ALIAS=quick NUVIO_RELEASE_KEY_PASSWORD=android NUVIO_RELEASE_STORE_PASSWORD=android
+          cat > "$RUNNER_TEMP/part.init.gradle" <<'G'
+          allprojects { tasks.withType(Test).configureEach {
+            maxHeapSize = "3g"
+            def part = System.getenv("PART")
+            filter {
+              failOnNoMatchingTests = false
+              if (part == "sports") { includeTestsMatching("com.nuvio.tv.livetv.sports.*"); includeTestsMatching("com.nuvio.tv.livetv.ondemand.*"); includeTestsMatching("com.nuvio.tv.livetv.data.*") }
+              if (part == "livetv") { includeTestsMatching("com.nuvio.tv.livetv.*"); excludeTestsMatching("com.nuvio.tv.livetv.sports.*"); excludeTestsMatching("com.nuvio.tv.livetv.ondemand.*"); excludeTestsMatching("com.nuvio.tv.livetv.data.*") }
+              if (part == "rest") { excludeTestsMatching("com.nuvio.tv.livetv.*") }
+            }
+          } }
+          G
+          chmod +x gradlew
+          ./gradlew -I "$RUNNER_TEMP/part.init.gradle" :app:testFullDebugUnitTest --console=plain
+      - name: Counts and failures
+        if: always()
+        run: |
+          python3 - <<'P'
+          import glob,xml.etree.ElementTree as E
+          n=f=s=0
+          for p in glob.glob('app/build/test-results/testFullDebugUnitTest/*.xml'):
+              r=E.parse(p).getroot(); n+=int(r.get('tests')); s+=int(r.get('skipped'))
+              for c in r.iter('testcase'):
+                  for x in list(c.findall('failure'))+list(c.findall('error')):
+                      f+=1; print('BAD',c.get('classname'),'|',c.get('name'),'|',(x.get('message') or '')[:160].replace('\n',' '))
+          print('TOTAL',n,'failed',f,'skipped',s)
+          P
