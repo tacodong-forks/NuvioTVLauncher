@@ -1,6 +1,7 @@
 package com.nuvio.tv.livetv.mui
 
 import android.view.Gravity
+import android.view.WindowManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -235,6 +236,9 @@ internal fun MuiSidePanel(
     }
 }
 
+/** How wide a [MuiSettingsSheet] is. */
+private val SHEET_WIDTH = 440.dp
+
 /**
  * Settings for the page behind them, in Nuvio's dialog at the screen's right edge. The page isn't dimmed, so what a
  * setting changes shows while the panel is open.
@@ -249,8 +253,8 @@ internal fun MuiSettingsSheet(
     MuiReturnFocusOnClose()
     val phone = MobileMode.scaffoldShown
     // Android's own dialog width is narrower than this on some TVs, and squeezed the rows.
-    NuvioDialog(onDismiss = onClose, title = title, subtitle = subtitle, width = 440.dp, usePlatformDefaultWidth = phone) {
-        if (!phone) DialogAtRightEdge()
+    NuvioDialog(onDismiss = onClose, title = title, subtitle = subtitle, width = SHEET_WIDTH, usePlatformDefaultWidth = phone) {
+        if (!phone) DialogAtRightEdge(SHEET_WIDTH)
         Box(Modifier.weight(1f, fill = false)) {
             DesignBody {
                 Column(
@@ -265,11 +269,14 @@ internal fun MuiSettingsSheet(
 
 /** Call from inside a dialog: puts its window at the right edge, with the page behind it at full brightness. */
 @Composable
-private fun DialogAtRightEdge() {
+private fun DialogAtRightEdge(width: Dp) {
     val window = (LocalView.current.parent as? DialogWindowProvider)?.window ?: return
     val margin = with(LocalDensity.current) { NuvioTheme.spacing.xl.roundToPx() }
+    val widthPx = with(LocalDensity.current) { width.roundToPx() }
     // As it is put together, not after: it would show in the middle for a moment.
     SideEffect {
+        // No wider than the panel: Compose gives it the whole screen's width and puts the panel in its middle.
+        window.setLayout(widthPx, WindowManager.LayoutParams.WRAP_CONTENT)
         window.setGravity(Gravity.END or Gravity.CENTER_VERTICAL)
         window.setDimAmount(0f)
         window.attributes = window.attributes.apply { x = margin }
