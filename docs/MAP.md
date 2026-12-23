@@ -103,7 +103,7 @@ shared helpers: `docs/HELPERS.md`.
 
 ## tv/core/launcher
 
-- `AccessibilityTreeGate.kt`: setLauncherContent(), readsNothing()
+- `AccessibilityTreeGate.kt`: setLauncherContent(), LocalAccessibilityTreeHidden, readsNothing()
 - `AccessibilityWatchdog.kt`: accessibilityWriteBackoffMs(), AccessibilityWatchdog
 - `AdbServiceWatcher.kt`: AdbServiceWatcher
 - `AppsKeyStore.kt`: AppsKeyStore
@@ -1028,6 +1028,7 @@ shared helpers: `docs/HELPERS.md`.
 
 ## app/src/test/java/com/nuvio/tv/core/launcher
 
+- `AccessibilityTreeGateTest.kt`: AccessibilityTreeGateTest
 - `AccessibilityWatchdogBackoffTest.kt`: AccessibilityWatchdogBackoffTest
 - `ButtonActionExecutorTest.kt`: ButtonActionExecutorTest
 - `ButtonMapperExtraActionsTest.kt`: ButtonMapperExtraActionsTest
