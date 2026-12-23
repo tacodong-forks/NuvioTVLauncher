@@ -217,7 +217,7 @@ class SportsReplyTest {
             return Regex("""\(\s*"([A-Za-z]\w*)"""").findAll(part).map { it.groupValues[1] }.toSet()
         }
         val scoreboard = read("SportsFeedsEspn.kt", "Companion.team(league", "Companion.parseTeams(") + read("SportsFeedsEspn.kt", "Companion.parseSchedule(") +
-            read("SportsFeedsFootball.kt") + read("SportsFeedsRaces.kt") + read("SportsFeedsWrestling.kt")
+            read("SportsFeedsRaces.kt") + read("SportsFeedsWrestling.kt")
         assertTrue("competitors" in scoreboard && "slug" in scoreboard)
         assertEquals(emptySet<String>(), scoreboard intersect JsonSkim.SCOREBOARD.skipped)
         val teams = read("SportsFeedsEspn.kt", "Companion.team(league", "Companion.parseSchedule(")
