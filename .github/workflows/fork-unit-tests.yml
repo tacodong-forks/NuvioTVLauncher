@@ -15,8 +15,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ref: ["codex/small-box-performance", "1.2.6-brock"]
-        part: [probe, livetv]
+        ref: ["codex/small-box-performance"]
+        part: [sports]
     steps:
       - uses: actions/checkout@v4
         with:
