@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ref: ["codex/menu-and-speed-test"]
+        ref: ["codex/guide-offscreen-titles"]
         part: [sports, livetv, rest]
     steps:
       - uses: actions/checkout@v4
