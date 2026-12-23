@@ -15,8 +15,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ref: ["codex/small-box-performance"]
-        part: [sports, livetv, rest]
+        ref: ["codex/small-box-performance", "1.2.6-brock"]
+        part: [probe, livetv]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -43,7 +43,18 @@ jobs:
           } }
           G
           chmod +x gradlew
-          ./gradlew -I "$RUNNER_TEMP/part.init.gradle" :app:testFullDebugUnitTest --console=plain
+          if [ "$PART" = probe ]; then
+            for i in 1 2 3 4 5 6; do
+              ./gradlew -I "$RUNNER_TEMP/part.init.gradle" :app:testFullDebugUnitTest --rerun --tests '*StalkerMimeProbeTest' --console=plain > "$RUNNER_TEMP/p$i.log" 2>&1 && echo "PROBE $i pass" || echo "PROBE $i FAIL"
+              python3 - <<'P'
+          import glob,xml.etree.ElementTree as E
+          for p in glob.glob('app/build/test-results/testFullDebugUnitTest/*.xml'):
+              for c in E.parse(p).getroot().iter('testcase'): print('CASE',c.get('time'),c.get('name')[:60],[l.strip() for x in c.findall('failure') for l in x.text.splitlines() if 'StalkerMimeProbe' in l][:4])
+          P
+            done
+          else
+            ./gradlew -I "$RUNNER_TEMP/part.init.gradle" :app:testFullDebugUnitTest --console=plain
+          fi
       - name: Counts and failures
         if: always()
         run: |
@@ -54,6 +65,6 @@ jobs:
               r=E.parse(p).getroot(); n+=int(r.get('tests')); s+=int(r.get('skipped'))
               for c in r.iter('testcase'):
                   for x in list(c.findall('failure'))+list(c.findall('error')):
-                      f+=1; print('BAD',c.get('classname'),'|',c.get('name'),'|',(x.get('message') or '')[:160].replace('\n',' '))
+                      f+=1; print('BAD',c.get('time'),c.get('classname'),'|',c.get('name'),'|',(x.get('message') or '')[:160].replace('\n',' '),[l.strip() for l in (x.text or '').splitlines() if 'nuvio' in l][:5])
           print('TOTAL',n,'failed',f,'skipped',s)
           P
