@@ -951,9 +951,15 @@ class LiveTvRepository @Inject constructor(
     @Volatile internal var guideSkippedForMemory = false
     internal var skippedGuideRetry: kotlinx.coroutines.Job? = null
 
-    /** The last guide read that was kept back for losing most of its channels: its fingerprint and how many downloads in a row did. */
-    /** A guide channel's matches merged from more than one index list (never one of those lists). */
-    internal class MergedHits(first: Collection<LiveChannel>) : LinkedHashSet<LiveChannel>(first)
+    /**
+     * A guide channel's matches from more than one index list, kept as the lists themselves. Both readers go by
+     * channel key, so meeting a channel twice costs less than holding a set of every channel under every guide id.
+     */
+    internal class MergedHits(first: Collection<LiveChannel>) : AbstractCollection<LiveChannel>() {
+        val parts = arrayListOf(first)
+        override val size: Int get() = parts.sumOf { it.size }
+        override fun iterator(): Iterator<LiveChannel> = parts.asSequence().flatten().iterator()
+    }
 
     // Guides repeat the same few titles a million times: each is checked once.
     internal val placeholderCache = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
@@ -1328,8 +1334,12 @@ class LiveTvRepository @Inject constructor(
         }
 
         /** [list] without the channels that clearly belong to another country than [area]. */
-        internal fun sameCountry(list: Collection<LiveChannel>, area: String?): Collection<LiveChannel> =
-            if (area == null) list else list.filter { c -> channelCountry(c).let { it == null || it == area } }
+        internal fun sameCountry(list: Collection<LiveChannel>, area: String?): Collection<LiveChannel> {
+            if (area == null) return list
+            fun accepts(c: LiveChannel) = channelCountry(c).let { it == null || it == area }
+            // Most lists already belong to this area. Share them across guide ids.
+            return if (list.all { accepts(it) }) list else list.filter { accepts(it) }
+        }
 
         private fun Regex.matcher(input: String, matchers: GuideNameMatchers?): java.util.regex.Matcher =
             matchers?.match(this, input) ?: toPattern().matcher(input)
