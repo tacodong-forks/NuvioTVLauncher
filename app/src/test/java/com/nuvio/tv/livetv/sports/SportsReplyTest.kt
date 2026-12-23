@@ -216,16 +216,17 @@ class SportsReplyTest {
                 if (until == null) text.length else text.indexOf(until).also { assertTrue(until, it >= 0) })
             return Regex("""\(\s*"([A-Za-z]\w*)"""").findAll(part).map { it.groupValues[1] }.toSet()
         }
-        val scoreboard = read("SportsFeeds.kt", "fun team(league", "fun parseTeams(") + read("SportsFeeds.kt", "fun parseSchedule(", "fun parseSummary(")
+        val scoreboard = read("SportsFeedsEspn.kt", "Companion.team(league", "Companion.parseTeams(") + read("SportsFeedsEspn.kt", "Companion.parseSchedule(") +
+            read("SportsFeedsFootball.kt") + read("SportsFeedsRaces.kt") + read("SportsFeedsWrestling.kt")
         assertTrue("competitors" in scoreboard && "slug" in scoreboard)
         assertEquals(emptySet<String>(), scoreboard intersect JsonSkim.SCOREBOARD.skipped)
-        val teams = read("SportsFeeds.kt", "fun team(league", "val leagueLogos")
+        val teams = read("SportsFeedsEspn.kt", "Companion.team(league", "Companion.parseSchedule(")
         assertTrue("sports" in teams && "alternateColor" in teams)
         assertEquals(emptySet<String>(), teams intersect JsonSkim.TEAMS.skipped)
         val standings = read("SportsStandings.kt", "fun parseEspn(", "fun parseTsdb(")
         assertTrue("entries" in standings && "logos" in standings)
         assertEquals(emptySet<String>(), standings intersect JsonSkim.STANDINGS.skipped)
-        val summary = read("SportsFeeds.kt", "fun parseSummary(", "fun parseFixtures(") + read("SportsExtras.kt") + read("SportsMatchIncidents.kt")
+        val summary = read("SportsFeedsSummary.kt", "Companion.parseSummary(", "Companion.parseFixtures(") + read("SportsExtras.kt") + read("SportsMatchIncidents.kt")
         assertTrue("winprobability" in summary)
         assertEquals(emptySet<String>(), summary intersect JsonSkim.SUMMARY.skipped)
     }
