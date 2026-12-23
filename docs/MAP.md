@@ -408,6 +408,7 @@ shared helpers: `docs/HELPERS.md`.
 
 ## tv/livetv/mui
 
+- `GuideTitlePace.kt`: GuideTitlePace
 - `MuiCardSize.kt`: rememberMuiWideCardSize()
 - `MuiGamePageInfo.kt`: infoTab(), playersTab(), chanceTab()
 - `MuiNuvioMenus.kt`: LocalInNuvioDialog, MuiItem, MuiMenu(), MuiDialogFrame(), MuiSidePanel(), NuvioDialogButton(), MuiNameDialog(), MuiTextPrompt(), MuiConfirmDialog(), MuiSwitchRow(), +1
@@ -512,9 +513,10 @@ shared helpers: `docs/HELPERS.md`.
 - `LiveTvGuidePhone.kt`: guidePhoneSwipe(), GuidePhoneGroupsButton()
 - `LiveTvGuidePhoneList.kt`: GUIDE_PHONE_ROW, GUIDE_PHONE_LOGO, GuidePhoneView, rememberGuidePhoneView(), GuidePhoneTop(), GuidePhoneRow(), guidePhoneTouch()
 - `LiveTvGuideScale.kt`: guideRowHeight(), guideScale(), LocalGuideScale, gsp(), gdp(), guideWindowMs(), BoxPart(), ColumnPart(), RowPart()
+- `LiveTvOverlayDetails.kt`: ModernDetailsCard()
 - `LiveTvPip.kt`: LiveTvPip, LiveTvPipEntryPoint, LiveTvPipSession, rememberLiveTvPip(), LiveTvPipPicture()
 - `LiveTvPlayerFrameRate.kt`: MatchFrameRate()
-- `LiveTvPlayerScreenDialogs.kt`: TrackDialog(), BackupChannelsDialog(), ScreenSizeDialog(), formatDuration(), StreamInfoDialog(), streamInfoRows(), sleepLengthLabel(), SleepTimerDialog()
+- `LiveTvPlayerScreenDialogs.kt`: TrackDialog(), BackupChannelsDialog(), ScreenSizeDialog(), formatDuration(), StreamInfoDialog(), streamInfoRows(), sleepLengthLabel(), SleepTimerDialog(), BackupOrderFromPlayer()
 - `LiveTvViewModelBackupNames.kt`: backupQuality(), backupName(), backupNameNormalizer(), stationNote(), retireGuideSnapshot()
 - `LiveTvViewModelBackups.kt`: switchToBackup(), backupsFor(), guideBackupLanguage(), canOfferAsBackup(), watchStationFeeds(), prepareStationFeed()
 - `LiveTvViewModelBuildUi.kt`: sameForLiveTvLists(), buildUi(), GUIDE_SEARCH_SHOWS_AHEAD_MS, GuideLists, prepareGuideLists(), resolvePreviousChannel(), channelInGroup()
@@ -536,13 +538,19 @@ shared helpers: `docs/HELPERS.md`.
 
 - `MobileBarRoom.kt`: MobileBarRoom, LocalMobileBarRoom, mobilePage()
 - `MobileButton.kt`: MobileButton()
+- `MobileCameras.kt`: MobileCamerasDialog(), mobileSwipeAcross()
 - `MobileDetailLoading.kt`: MobileDetailLoadingShade()
+- `MobileDiscover.kt`: discoverEdge(), discoverEdgeTall(), discoverWidth(), mobilePageScroll(), MobileTwoLines()
 - `MobileFolderSeeAll.kt`: MobileFolderSeeAll()
 - `MobileFullscreen.kt`: MobileOrientationHold, MobileFullscreenLandscape(), MobileFullscreenFollowRotation(), mobileSwipeVertical(), MobileRotationCover(), MobileLeavingCover()
 - `MobileHold.kt`: mobileHold()
 - `MobileHomeHero.kt`: MobileHomeHeroActions(), LocalMobileSeeAll, MobileRowArrow(), LocalMobileNoHero, MobileFolderHeader()
 - `MobileMode.kt`: MobileMode, rememberIsMobileView(), rememberIsPhoneDevice()
+- `MobileOverlayList.kt`: OverlayTouch, MobileOverlayTouch(), overlayTap(), mobileTapBeside(), mobileTapWithin(), MobileMenuBackdrop()
+- `MobilePip.kt`: mobilePipFraction(), mobilePipDrag()
+- `MobilePlayBar.kt`: PlayBarTouch, MobilePressable()
 - `MobilePlayer.kt`: rememberMobilePictureInPicture(), MobilePlayerButtons()
+- `MobileRedesign.kt`: redesignedPage(), rememberUprightLayout(), mobileMuiFactor(), MobileSportsTurn
 - `MobileRowStart.kt`: MobileRowShowsNewFirst()
 - `MobileScaffold.kt`: MobileScaffold(), routesHoldingLandscape
 - `MobileSemanticTap.kt`: mobileSemanticTap(), MobileTouch, mobileSemanticTapFork()
@@ -970,6 +978,7 @@ shared helpers: `docs/HELPERS.md`.
 - `YouTubeScreenContent.kt`: Content()
 - `YouTubeScreenMenu.kt`: YouTubeItemMenuDialog()
 - `YouTubeScreenPanels.kt`: SignInPanel(), SuggestionRow(), Message()
+- `YouTubeSponsorBlock.kt`: SponsorBlockSession, SponsorBlockUi, SponsorSkipCard()
 - `YouTubeTabHide.kt`: hideTabFromStrip()
 - `YouTubeTabMenu.kt`: YouTubeTabMenu(), youTubeTabCarried()
 - `YouTubeViewModel.kt`: YtKind, YtItem, YtRow, YtTab, YtSearchFilter, YtSearch, YtSubsPage, YtUiState, YtItemMenu, YtPlayable, +3
@@ -1157,6 +1166,7 @@ shared helpers: `docs/HELPERS.md`.
 
 ## app/src/test/java/com/nuvio/tv/mobile
 
+- `MobilePlaceAtTest.kt`: MobilePlaceAtTest
 - `MobileSharedPagesTest.kt`: MobileSharedPagesTest
 
 ## app/src/test/java/com/nuvio/tv/ui/navigation
@@ -2474,7 +2484,7 @@ shared helpers: `docs/HELPERS.md`.
 - `MuiGamePage.kt`: MuiGamePage(), GamePageColumn(), SectionHead(), ReadBlock(), playingKeyForPage(), gamePageFocus(), GameChannelHeader()
 - `MuiGamePanel.kt`: MuiGamePanelCard()
 - `MuiGearPanel.kt`: MuiGearTile(), MuiGearButton(), MuiGearGrid()
-- `MuiGuide.kt`: MuiGuide(), MuiGuideShowMenu(), GuideProgramDescription(), guideRenderWindow(), archiveRenderWindow(), guideHistoryStart(), guideRowShows(), adjacentGuideShow(), canStepLeft(), GuideTitlePace, +6
+- `MuiGuide.kt`: MuiGuide(), MuiGuideShowMenu(), GuideProgramDescription(), guideRenderWindow(), archiveRenderWindow(), guideHistoryStart(), guideRowShows(), adjacentGuideShow(), canStepLeft(), GuideLeftRepeats, +5
 - `MuiGuideDisplay.kt`: MuiDisplayTab, MuiGuideDisplayPanel()
 - `MuiHighlights.kt`: HighlightsRow()
 - `MuiKit.kt`: MuiThemeColors, Mui, MuiScale(), LocalMuiK, LocalMuiScaled, MuiTopClock(), BackdropCoat, keep(), muiScreenBackground(), muiCard(), +51
@@ -3583,7 +3593,6 @@ shared helpers: `docs/HELPERS.md`.
 - `YouTubePlayerPanel.kt`: focusBorder(), YouTubePlayerPanel(), formatChapterTime()
 - `YouTubePlayerViewModel.kt`: YtVideoInfo, YtPlaylistRow, withoutDuplicatePlaylists(), YtComment, YtChatLine, YtPlayerState, YouTubePlayerViewModel
 - `YouTubeSettings.kt`: normalizeYouTubeContentRegion(), YouTubeSettings
-- `YouTubeSponsorBlock.kt`: SponsorBlockSession, SponsorBlockUi, SponsorSkipCard()
 - `YouTubeStoryboardFrameSource.kt`: openYouTubeStoryboardFrameSource(), YouTubeStoryboardCache, YouTubeStoryboardFrameSource
 - `YouTubeStoryboards.kt`: YouTubeStoryboards
 - `YouTubeThumbnailPreview.kt`: YouTubeThumbnailPreview()

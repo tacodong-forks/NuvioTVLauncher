@@ -23,6 +23,8 @@ import com.nuvio.tv.livetv.ui.watchFromStart
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
 import com.nuvio.tv.R
+import com.nuvio.tv.livetv.ui.spokenTap
+import com.nuvio.tv.mobile.mobileTap
 import com.nuvio.tv.livetv.model.ChannelGroup
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -839,7 +841,10 @@ internal fun MuiGuide(
                 }
             }
             // The day keeps clear of the last RULER_SPILL of the column, where the first time can reach into.
-            GuideDayHeading(dayLabels, edgeDayStart, now, Modifier.width(nameW).fillMaxHeight().padding(start = 14.dp, end = RULER_SPILL, bottom = 6.dp))
+            if (com.nuvio.tv.mobile.rememberIsPhoneDevice()) Box(Modifier.width(nameW).fillMaxHeight().padding(start = 8.dp, bottom = 4.dp), contentAlignment = Alignment.BottomStart) {
+                // The groups open by a finger too (a remote's Left opens them).
+                com.nuvio.tv.livetv.ui.GuidePhoneGroupsButton(dayLabels.label(edgeDayStart, now), 1.2f, onClick = { if (groupsOpen) closeGroups() else openGroups() })
+            } else GuideDayHeading(dayLabels, edgeDayStart, now, Modifier.width(nameW).fillMaxHeight().padding(start = 14.dp, end = RULER_SPILL, bottom = 6.dp))
             // The times move with the shows (same scroll), but the first one on screen is drawn whole: centred on its
             // mark, it reaches into the empty space at the right of the channel column instead of being cut at the
             // edge. Times whose mark has gone past the edge are hidden, so nothing piles up over the channel column.
@@ -1093,7 +1098,11 @@ internal fun MuiGuide(
                             val label: @Composable () -> Unit = {
                                 GuideNameCell(ch, settings, rowSel, nameW, favorite = ch.key in favoriteKeys, playing = ch.key == playingKey, quality = guideQuality(ch, qualityMap, settings.showQualityBadges))
                             }
-                            label()
+                            // Phone: a tap on the channel plays it and a long press opens its options.
+                            if (com.nuvio.tv.mobile.rememberIsPhoneDevice()) Box(
+                                Modifier.mobileTap(onClick = { okChannel(ch) }, onLongPress = { onChannelMenu(ch) })
+                                    .spokenTap(androidx.compose.ui.semantics.Role.Button, onHold = { onChannelMenu(ch) }) { okChannel(ch) }
+                            ) { label() } else label()
                         }
                         GuideEdgeScroll(slotPx = ppmPx * 30f) {
                         Box(Modifier.weight(1f).fillMaxHeight().horizontalScroll(hScroll)) {
@@ -1491,43 +1500,6 @@ internal fun adjacentGuideShow(
 internal fun canStepLeft(show: EpgProgram?, now: Long, catchup: Boolean, held: Boolean): Boolean =
     (show != null && show.startMs > now) || (catchup && (held || (show != null && show.stopMs <= now)))
 
-// Modern Guide title pacing contributed by ghbarker (2026) for Nuvio + IPTV.
-/** A single press or reversal updates the panel in the same frame as the cursor. */
-internal class GuideTitlePace {
-    private companion object {
-        const val RAPID_TAP_MS = 170L
-    }
-
-    private var direction = -1
-    private var lastDown = 0L
-    private var holding = false
-    var waitMs by androidx.compose.runtime.mutableLongStateOf(0L)
-        private set
-
-    fun press(code: Int, at: Long, repeat: Boolean) {
-        // A real hold ends on key-up. Allow for slow remotes, but
-        // also settle if focus stops at the edge or the remote loses key-up.
-        waitMs = when {
-            repeat -> 375L
-            code == direction && !holding && at - lastDown in 0L..RAPID_TAP_MS -> RAPID_TAP_MS
-            else -> 0L
-        }
-        direction = code
-        lastDown = at
-        holding = repeat
-    }
-
-    fun release(code: Int) {
-        if (holding && code == direction) reset()
-    }
-
-    fun reset() {
-        direction = -1
-        holding = false
-        waitMs = 0L
-    }
-}
-
 /** Holding Left from the show on now: the time between steps (about four a second, the classic guide's pace). */
 private const val HELD_LEFT_FROM_LIVE_STEP_MS = 250L
 
@@ -1874,7 +1846,7 @@ private fun GuideInfoPanel(
             // ---- what's on
             Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(if (small) 3.dp else 5.dp)) {
                 if (ch == null) {
-                    if (showSelectionHint) {
+                    if (showSelectionHint && com.nuvio.tv.mobile.keyHintsShown) {
                         MuiText(stringResource(R.string.mui_move_over_a_show_to_see_it_here), size = 17, color = Mui.Dim)
                     }
                     return@Column

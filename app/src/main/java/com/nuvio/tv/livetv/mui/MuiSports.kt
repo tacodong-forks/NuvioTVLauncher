@@ -15,10 +15,10 @@ import com.nuvio.tv.livetv.sports.updateFollows
 import com.nuvio.tv.livetv.calendar.keepFocusIn
 import androidx.compose.ui.res.stringResource
 import com.nuvio.tv.R
+import com.nuvio.tv.mobile.mobileTap
 import com.nuvio.tv.ui.util.dpadVerticalFastScroll
 import com.nuvio.tv.ui.components.NuvioScrollDefaults
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.focusGroup
@@ -50,7 +50,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -63,7 +62,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListPrefetchStrategy
 import androidx.compose.foundation.lazy.LazyItemScope
@@ -88,7 +86,6 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.SportsBaseball
 import androidx.compose.material.icons.filled.SportsBasketball
@@ -104,7 +101,6 @@ import androidx.compose.material.icons.filled.SportsTennis
 import androidx.compose.material3.Icon
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.material.icons.filled.FiberManualRecord
 import androidx.compose.material.icons.filled.Star
 import com.nuvio.tv.livetv.sports.EventArt
 import com.nuvio.tv.livetv.sports.SportsFeeds
@@ -172,7 +168,6 @@ import com.nuvio.tv.livetv.sports.SportsRepository
 import com.nuvio.tv.livetv.sports.SportsViewModel
 import com.nuvio.tv.livetv.sports.Standings
 import com.nuvio.tv.livetv.sports.TeamInfo
-import com.nuvio.tv.livetv.sports.cornerStatus
 import com.nuvio.tv.livetv.sports.sportsPageFor
 import com.nuvio.tv.livetv.sports.startLabel
 import com.nuvio.tv.livetv.sports.teamColor
@@ -318,6 +313,7 @@ internal fun MuiSportsScreen(
         replayReopened = true
         if (drawer == null) drawer = found
     }
+    com.nuvio.tv.mobile.MobileSportsTurn.Opened(drawer?.id, origin)
     BackHandler(enabled = origin != null && drawer == null) { origin?.let { onReturnTo(it.route) } }
 
     fun watch(ev: SportsEvent, m: ChannelMatch) {
@@ -509,7 +505,7 @@ internal fun MuiSportsScreen(
                     MuiTopRound(if (settings.hideScores) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
                         if (settings.hideScores) stringResource(R.string.sports_hub_show_scores) else stringResource(R.string.sports_hub_hide_scores),
                         selected = settings.hideScores) { vm.repo.updateSettings { it.copy(hideScores = !it.hideScores) } }
-                    MuiTopRound(Icons.Outlined.GridView, stringResource(R.string.mui_multiview)) { onOpenMultiview(vm.prepareMultiview()) }
+                    if (!com.nuvio.tv.mobile.MobileMode.phoneDevice) MuiTopRound(Icons.Outlined.GridView, stringResource(R.string.mui_multiview)) { onOpenMultiview(vm.prepareMultiview()) }
                     MuiTopRound(Icons.Filled.StarBorder, stringResource(R.string.mui_follow)) { followTab = MuiFollowTab.TEAMS; followOpen = true }
                     MuiTopRound(Icons.Filled.Settings, stringResource(R.string.msp_sports_settings)) { onOpenSettings() }
                     // As on the classic page: only when the scores haven't updated for a while does the bar say how old they
@@ -631,7 +627,7 @@ internal fun MuiSportsScreen(
             if (key in sportHidden && sportPick == key) { sportPick = null; leaguePick = null }
         }
         MuiMenu(
-            title = stringResource(R.string.mui_top_bar), subtitle = stringResource(R.string.mui_top_bar_hint), onClose = { manageOpen = false },
+            title = stringResource(R.string.mui_top_bar), subtitle = if (com.nuvio.tv.mobile.keyHintsShown) stringResource(R.string.mui_top_bar_hint) else null, onClose = { manageOpen = false },
             items = buildList {
                 add(MuiItem(stringResource(R.string.mui_all_events), hint = if (showAll) stringResource(R.string.live_in_the_bar) else stringResource(R.string.live_not_in_the_bar), selected = showAll, icon = Icons.Filled.Schedule) { toggle(ALL_PILL) })
                 add(MuiItem("UFC", hint = if (showUfc) stringResource(R.string.live_in_the_bar) else stringResource(R.string.live_not_in_the_bar), selected = showUfc, icon = Icons.Filled.SportsMma) { toggle(UFC_PILL) })
@@ -1318,7 +1314,7 @@ private fun Sections(
         }
     }
     }
-    if (panel != null) MuiText(stringResource(R.string.msp_sections_hint), size = 13, color = Mui.Dim, modifier = Modifier.padding(top = 6.dp, bottom = 10.dp))
+    if (panel != null) MuiText(stringResource(com.nuvio.tv.mobile.touchHint(R.string.msp_sections_hint, R.string.sportsui_hint_touch)), size = 13, color = Mui.Dim, modifier = Modifier.padding(top = 6.dp, bottom = 10.dp))
     }
 }
 
@@ -1700,7 +1696,9 @@ private fun MyRows(
         SportsHighlight(spotId, listState) { id ->
             val spot = id?.let { page?.heroes?.firstOrNull { it.id == id } ?: page?.byId?.get(id) } ?: firstGame
             if (spot != null) {
-                MuiMySpotlight(vm, spot, follows, matches, now, use24h, hideScores, Modifier.padding(end = 48.dp))
+                val spotOpener = remember { FocusRequester() }
+                MuiMySpotlight(vm, spot, follows, matches, now, use24h, hideScores, Modifier.padding(end = 48.dp)
+                    .mobileTap(onClick = { onOpen(spot, spotOpener) }, onLongPress = onHold?.let { h -> { h(spot) } }))
                 Spacer(Modifier.height(12.dp))
             }
         }
