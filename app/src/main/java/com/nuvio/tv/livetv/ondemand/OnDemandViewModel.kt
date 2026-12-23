@@ -800,6 +800,7 @@ class OnDemandViewModel @Inject constructor(
         homeFocusedUid = homeLastFocusedUid?.takeIf { homeItemByUid(it) != null }
         homeWarmAnchor = null
         if (homeRowsPending.isNotEmpty()) readHomeScreenRows(homeRowSpecs) else warmHomeWorkingSet()
+        watchHomeContinueRows()
     }
 
     /** How far each Home row has read, which rows have no more, and which are loading more. */
