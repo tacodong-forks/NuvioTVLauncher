@@ -3,6 +3,7 @@
 package com.nuvio.tv.ui.screens.home
 
 import androidx.compose.foundation.layout.Row
+import com.nuvio.tv.core.performance.PerformanceMode
 import com.nuvio.tv.ui.theme.NuvioTheme
 
 import androidx.compose.animation.core.AnimationSpec
@@ -86,7 +87,6 @@ import com.nuvio.tv.ui.util.contentTextDirection
 import com.nuvio.tv.ui.util.spokenHeading
 import kotlinx.coroutines.flow.distinctUntilChanged
 import com.nuvio.tv.livetv.data.BackgroundWork
-import com.nuvio.tv.ui.screens.settings.MemoryBudget
 import kotlinx.coroutines.flow.collectLatest
 
 internal const val MODERN_HORIZONTAL_FOCUS_DEBOUNCE_MS = 140L
@@ -330,6 +330,7 @@ internal fun ModernRowSection(
                     .distinctUntilChanged()
                     .collect { (lastVisible, total) ->
                         if (total <= 0) return@collect
+                        if (lastVisible >= total - 4) com.nuvio.tv.RemoteMotion.awaitIdle()
                         val rowState = currentRowState.value
                         val isNearEnd = lastVisible >= total - 4
                         if (!isNearEnd) {
@@ -374,6 +375,7 @@ internal fun ModernRowSection(
         ) {
             if (!isActiveRow() || isVerticalRowsScrollingState.value) return@LaunchedEffect
             delay(150) // Wait before spamming image requests to survive rapid vertical D-pad scrolls!
+            com.nuvio.tv.RemoteMotion.awaitIdle()
             val cwWidthPx = with(density) {
                 continueWatchingArtworkWidth(
                     continueWatchingCardStyle, continueWatchingCardWidth, continueWatchingCardHeight
@@ -427,7 +429,7 @@ internal fun ModernRowSection(
                     }
                 }
             }
-            val constrained = MemoryBudget.isLowRamTier
+            val constrained = PerformanceMode.lightBox
             suspend fun prefetchIfNeeded(item: ModernCarouselItem, widthPx: Int, heightPx: Int) {
                 if (widthPx <= 0 || heightPx <= 0) return
                 val (url, cacheKey) = imageUrlAndKey(item) ?: return

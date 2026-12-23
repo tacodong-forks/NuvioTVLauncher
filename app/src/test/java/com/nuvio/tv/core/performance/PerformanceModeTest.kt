@@ -1,6 +1,7 @@
 package com.nuvio.tv.core.performance
 
 import com.nuvio.tv.core.performance.PerformanceMode.Setting
+import com.nuvio.tv.ui.screens.settings.MemoryBudget
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -16,6 +17,16 @@ class PerformanceModeTest {
         assertTrue(isSmallBox(2 * gb))
         assertFalse(isSmallBox((2.8 * gb).toLong())) // a 3 GB box
         assertFalse("unknown is not small", isSmallBox(0))
+    }
+
+    @Test
+    fun `a 2 GB box with a big heap is still one to go easy on`() {
+        val heapMb = 512L // what many 2 GB boxes allow the app
+        val smallHeap = MemoryBudget.snapshotFor(heapMb, 2 * gb).isLowRamTier
+        assertFalse("the heap alone takes it for a big box", smallHeap)
+        assertTrue(isLightBox(isSmallBox(2 * gb), smallHeap))
+        assertTrue("a small heap still counts", isLightBox(smallBox = false, smallHeap = true))
+        assertFalse(isLightBox(isSmallBox(4 * gb), smallHeap))
     }
 
     @Test

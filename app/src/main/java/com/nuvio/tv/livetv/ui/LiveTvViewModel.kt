@@ -325,7 +325,7 @@ class LiveTvViewModel @Inject constructor(
     // Keep only a set of hidden event keys, independent of which tab is composed.
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun eventVisibility(names: Map<String, EventName>): kotlinx.coroutines.flow.Flow<Set<String>?> {
-        if (!com.nuvio.tv.ui.screens.settings.MemoryBudget.isLowRamTier) return flowOf(null)
+        if (!com.nuvio.tv.core.performance.PerformanceMode.lightBox) return flowOf(null)
         return combine(
             repository.guideGeneration, prefs.activeProfileId,
             settings.map { it.epgOffsetMinutes }.distinctUntilChanged(),
@@ -568,7 +568,7 @@ class LiveTvViewModel @Inject constructor(
         hooks.register(this)
         // Opening Live TV can outrun the application preload. Give the saved rows the
         // same head start on small boxes in either order. Empty installs refresh immediately.
-        repository.ensureLoaded(updateCheckDelayMs = if (com.nuvio.tv.ui.screens.settings.MemoryBudget.isLowRamTier) 20_000 else 0)
+        repository.ensureLoaded(updateCheckDelayMs = if (com.nuvio.tv.core.performance.PerformanceMode.lightBox) 20_000 else 0)
         // Coming back to Live TV after hours in the background: anything due is updated now.
         repository.refreshIfStale()
         viewModelScope.launch {

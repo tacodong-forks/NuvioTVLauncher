@@ -3,8 +3,8 @@ package com.nuvio.tv.livetv.data
 import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.res.Configuration
+import com.nuvio.tv.core.performance.PerformanceMode
 import com.nuvio.tv.livetv.model.LiveTvLoadReport
-import com.nuvio.tv.ui.screens.settings.MemoryBudget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -50,7 +50,7 @@ object MemoryPressure {
             override fun onConfigurationChanged(newConfig: Configuration) = Unit
         })
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
-            val highShare = if (MemoryBudget.isLowRamTier) 0.72 else HIGH_SHARE
+            val highShare = if (PerformanceMode.lightBox) 0.72 else HIGH_SHARE
             var highReadings = 0
             while (true) {
                 delay(CHECK_MS)

@@ -3,7 +3,6 @@ package com.nuvio.tv.livetv.data
 import android.os.SystemClock
 import com.nuvio.tv.core.performance.PerformanceMode
 import com.nuvio.tv.livetv.home.LiveTvHomeFocus
-import com.nuvio.tv.ui.screens.settings.MemoryBudget
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -31,7 +30,7 @@ object BackgroundWork {
     // Only derived indexes use this dispatcher. Guide reads and playback stay independent.
     internal val channelIndexing by lazy {
         val cpu = kotlinx.coroutines.Dispatchers.Default
-        if (MemoryBudget.isLowRamTier) cpu.limitedParallelism(1) else cpu
+        if (PerformanceMode.lightBox) cpu.limitedParallelism(1) else cpu
     }
 
     @Volatile private var liveTuneUntil: TimeMark? = null
@@ -46,7 +45,7 @@ object BackgroundWork {
 
     /** Let focused work run first, with a deadline so held keys cannot starve a refresh. */
     suspend fun awaitRemoteIdle(manual: kotlinx.coroutines.flow.StateFlow<Boolean>? = null) {
-        if (!MemoryBudget.isLowRamTier || !remoteInputActive()) return
+        if (!PerformanceMode.lightBox || !remoteInputActive()) return
         val deadline = SystemClock.uptimeMillis() + MAX_REMOTE_HOLD_MS
         while (manual?.value != true) {
             val now = SystemClock.uptimeMillis()
@@ -56,6 +55,54 @@ object BackgroundWork {
             else withTimeoutOrNull(remaining) { manual.first { it } }
         }
     }
+
+    /**
+     * Holds optional work until the remote has been still for a moment, on every box, so it does
+     * not land between two presses. Bounded: a held key cannot put it off for good.
+     */
+    suspend fun awaitRemoteQuiet() {
+        var waited = 0L
+        while (waited < MAX_QUIET_WAIT_MS && remoteInputActive()) {
+            delay(QUIET_STEP_MS)
+            waited += QUIET_STEP_MS
+        }
+    }
+
+    private const val MAX_QUIET_WAIT_MS = 1_500L
+    private const val QUIET_STEP_MS = 50L
+
+    /** Someone is moving around the app: a press in the last moment, with room for an unhurried next one. */
+    private fun browsing(): Boolean = SystemClock.uptimeMillis() - lastRemoteInputAt < BROWSING_MS
+
+    /**
+     * Long searches on a background thread call this between small steps. While someone is moving
+     * around, it works for a moment and then rests for longer, so the search's processor use and
+     * memory churn don't land on every press. It always moves on, and runs flat out once the remote
+     * is put down. Blocks its thread: never call it on the main thread.
+     */
+    internal class RemotePacer(
+        private val active: () -> Boolean = { browsing() },
+        private val clock: () -> Long = { SystemClock.uptimeMillis() },
+        private val rest: (Long) -> Unit = { Thread.sleep(it) },
+    ) {
+        @Volatile private var workedFrom = 0L
+
+        fun step() {
+            if (!active()) { workedFrom = 0L; return }
+            val now = clock()
+            if (workedFrom == 0L) { workedFrom = now; return }
+            if (now - workedFrom < WORK_MS) return
+            rest(REST_MS)
+            workedFrom = clock()
+        }
+
+        companion object {
+            const val WORK_MS = 30L
+            const val REST_MS = 150L
+        }
+    }
+
+    private const val BROWSING_MS = 1_500L
 
     fun remoteInputActive(): Boolean = SystemClock.uptimeMillis() - lastRemoteInputAt < REMOTE_QUIET_MS
 

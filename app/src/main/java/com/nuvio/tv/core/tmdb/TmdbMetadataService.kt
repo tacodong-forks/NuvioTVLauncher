@@ -30,6 +30,8 @@ private const val TAG = "TmdbMetadataService"
 private val TMDB_API_KEY = BuildConfig.TMDB_API_KEY
 internal const val TMDB_TRAILER_FALLBACK_LANGUAGE = "en-US"
 internal const val TMDB_SEASON_REQUEST_CONCURRENCY = 4
+private const val SEASON_CACHE_LIMIT = 5
+private const val SEASON_TTL_NANOS = 15L * 60 * 1_000_000_000
 internal val YOUTUBE_VIDEO_ID_REGEX = Regex("^[a-zA-Z0-9_-]{11}$")
 private const val TMDB_TALK_GENRE_ID = 10767
 private val TALK_SHOW_HOST_CHARACTER_REGEX = Regex("\\b(co-?)?host(s|ess)?\\b", RegexOption.IGNORE_CASE)
@@ -37,21 +39,48 @@ private val TALK_SHOW_HOST_CHARACTER_REGEX = Regex("\\b(co-?)?host(s|ess)?\\b", 
 @Singleton
 class TmdbMetadataService(
     internal val tmdbApi: TmdbApi,
-    internal val ioDispatcher: CoroutineDispatcher
+    internal val ioDispatcher: CoroutineDispatcher,
+    private val seasonClockNanos: () -> Long = System::nanoTime
 ) {
     @Inject
     constructor(tmdbApi: TmdbApi) : this(tmdbApi, Dispatchers.IO)
 
     // In-memory caches
     private val enrichmentCache = ConcurrentHashMap<String, TmdbEnrichment>()
-    internal val episodeCache = ConcurrentHashMap<String, Map<Pair<Int, Int>, TmdbEpisodeEnrichment>>()
     private val enrichmentInFlight = ConcurrentHashMap<String, CompletableDeferred<TmdbEnrichment?>>()
-    internal val episodeInFlight = ConcurrentHashMap<String, CompletableDeferred<Map<Pair<Int, Int>, TmdbEpisodeEnrichment>>>()
+    // Eviction must never interrupt a season that other callers are still waiting for.
+    private val completedSeasons = LinkedHashMap<EpisodeSeasonKey, CachedSeason>(8, 0.75f, true)
+    internal val episodeSeasonRequests =
+        ConcurrentHashMap<EpisodeSeasonKey, CompletableDeferred<Map<Pair<Int, Int>, TmdbEpisodeEnrichment>>>()
     internal val personCache = ConcurrentHashMap<String, PersonDetail>()
     internal val moreLikeThisCache = ConcurrentHashMap<String, List<MetaPreview>>()
     internal val entityHeaderCache = ConcurrentHashMap<String, TmdbEntityHeader>()
     internal val entityRailCache = ConcurrentHashMap<String, List<MetaPreview>>()
     internal val entityBrowseCache = ConcurrentHashMap<String, TmdbEntityBrowseData>()
+
+    internal data class EpisodeSeasonKey(val tmdbId: Int, val season: Int, val language: String)
+
+    private data class CachedSeason(
+        val episodes: Map<Pair<Int, Int>, TmdbEpisodeEnrichment>,
+        val loadedAt: Long
+    )
+
+    internal fun cachedSeason(key: EpisodeSeasonKey) = synchronized(completedSeasons) {
+        val now = seasonClockNanos()
+        completedSeasons.values.removeAll { now - it.loadedAt >= SEASON_TTL_NANOS }
+        completedSeasons[key]?.episodes
+    }
+
+    internal fun cacheSeason(key: EpisodeSeasonKey, episodes: Map<Pair<Int, Int>, TmdbEpisodeEnrichment>) {
+        synchronized(completedSeasons) {
+            val now = seasonClockNanos()
+            completedSeasons.values.removeAll { now - it.loadedAt >= SEASON_TTL_NANOS }
+            completedSeasons[key] = CachedSeason(episodes, now)
+            if (completedSeasons.size > SEASON_CACHE_LIMIT) {
+                completedSeasons.remove(completedSeasons.keys.first())
+            }
+        }
+    }
 
     /** The original title from an enrichment that is already in memory; TMDB is not asked. */
     fun cachedOriginalTitle(tmdbId: String, contentType: ContentType): String? {

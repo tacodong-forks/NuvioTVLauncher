@@ -175,6 +175,14 @@ internal fun SportsMatcher.guideListingsDays(
     }
     return listings(byDay)
 }
+/** A show from the guide as a game or event: [program] is null when it isn't one; [notOnNamed] words rule out a channel named like that. */
+internal class GuideShow(val program: EpgProgram?, val league: League?, val word: String?, val notOnNamed: List<String>, val group: String) {
+    companion object {
+        val EXCLUDED = GuideShow(null, null, null, emptyList(), "")
+        val NOT_LIVE = GuideShow(null, null, null, emptyList(), "")
+    }
+}
+
 internal fun SportsMatcher.guideEventsFrom(
     hits: List<Pair<String, EpgProgram>>,
     leagueWords: List<Pair<String, League>>,
@@ -187,38 +195,50 @@ internal fun SportsMatcher.guideEventsFrom(
     val groups = LinkedHashMap<String, MutableList<Pair<String, EpgProgram>>>()
     val meta = HashMap<String, Pair<League?, String?>>()
     val seen = HashSet<String>()
-    for ((key, p0) in hits) {
-        val ch = channels[key] ?: continue
-        if (exclusions.matches(p0.title)) continue
-        if (!seen.add("$key|${p0.startMs}")) continue
+    val names = Names(this)
+    val titled = leagueWords.map { (w, l) -> norm(w).trim() to l }
+    val followed = followedWords.map { it to norm(it).trim() }
+    // What a show is doesn't depend on the channel, and one show is often on dozens of them: judged once.
+    val shows = java.util.IdentityHashMap<EpgProgram, GuideShow>()
+    fun judge(p0: EpgProgram): GuideShow {
+        if (exclusions.matches(p0.title)) return GuideShow.EXCLUDED
         val p = if (shiftMs == 0L) p0 else p0.copy(startMs = p0.startMs + shiftMs, stopMs = p0.stopMs + shiftMs)
         val nt = norm(p.title)
         val nd = norm(p.description.orEmpty())
-        if (SportsCatalog.NOT_LIVE_WORDS.any { hasWord(nt, it) }) continue
+        if (SportsCatalog.NOT_LIVE_WORDS.any { hasWord(nt, it) }) return GuideShow.NOT_LIVE
         // The first listed sport the title names, unless the show is plainly another sport
         // ("Australian Volleyball Super League" isn't rugby league's Super League).
-        val league = leagueWords.firstOrNull { (w, l) -> hasWord(nt, norm(w).trim()) && !otherSport(l.sport, nt, nd) }?.second
-        // 24/7 and loop channels ("NETFLIX WWE", a movie channel called "… NXT"): not live sport.
-        if (fillerOrLoop(ch, p)) continue
+        val league = titled.firstOrNull { (w, l) -> hasWord(nt, w) && !otherSport(l.sport, nt, nd) }?.second
+        val clean = cleanTitle(p.title)
         // Wrestling words turn up in other shows' titles ("RuPaul's Drag Race - Lip Sync
         // Smackdown", "The Goldbergs - WrestleMania"): the title must start with the show's
         // name, or name the promotion (WWE, AEW, TNA).
-        if (league?.sport == Sport.WRESTLING && !wrestlingTitle(cleanTitle(p.title), league)) continue
+        if (league?.sport == Sport.WRESTLING && !wrestlingTitle(clean, league)) return GuideShow.NOT_LIVE
         // Looks back and talk shows ("WWE's Greatest Moments", "The Deal With…"): never live.
-        if (league?.sport == Sport.WRESTLING && SportsCatalog.WRESTLING_NOT_LIVE.any { hasWord(nt, norm(it).trim()) }) continue
+        if (league?.sport == Sport.WRESTLING && SportsCatalog.WRESTLING_NOT_LIVE.any { hasWord(nt, norm(it).trim()) }) return GuideShow.NOT_LIVE
         val saysLive = isLive(nt, nd)
         // Wrestling's weekly shows are live without the guide saying so, but not on a channel
         // named after the show or league (those run old shows all day), and only when the
         // title names a real show or big event (Raw, SmackDown, WrestleMania…), not just "WWE".
-        if (!saysLive && (league?.liveByDefault != true || league.guideWords.any { hasWord(nameNorm(ch.name), norm(it).trim()) } ||
-                !SportsCatalog.wrestlingLiveShow(nt))) continue
-        val word = followedWords.firstOrNull { w -> hasWord(nt, norm(w).trim()) || hasWord(nd, norm(w).trim()) }
-        if (league == null && word == null) continue
-        val clean = cleanTitle(p.title)
-        val g = norm(clean).trim() + "|" + (p.startMs / (15 * MINUTE))
+        if (!saysLive && (league?.liveByDefault != true || !SportsCatalog.wrestlingLiveShow(nt))) return GuideShow.NOT_LIVE
+        val word = followed.firstOrNull { (_, w) -> hasWord(nt, w) || hasWord(nd, w) }?.first
+        if (league == null && word == null) return GuideShow.NOT_LIVE
+        return GuideShow(p, league, word, if (saysLive) emptyList() else league!!.guideWords.map { norm(it).trim() },
+            norm(clean).trim() + "|" + (p.startMs / (15 * MINUTE)))
+    }
+    for ((key, p0) in hits) {
+        val ch = channels[key] ?: continue
+        val show = shows.getOrPut(p0) { judge(p0) }
+        if (show === GuideShow.EXCLUDED) continue
+        if (!seen.add("$key|${p0.startMs}")) continue
+        val p = show.program ?: continue
+        // 24/7 and loop channels ("NETFLIX WWE", a movie channel called "… NXT"): not live sport.
+        if (names.fillerOrLoop(ch, p)) continue
+        if (show.notOnNamed.any { hasWord(names.of(ch), it) }) continue
+        val g = show.group
         groups.getOrPut(g) { ArrayList() } += key to p
         val prev = meta[g]
-        meta[g] = (prev?.first ?: league) to (prev?.second ?: word)
+        meta[g] = (prev?.first ?: show.league) to (prev?.second ?: show.word)
     }
     return mergeSameSession(groups.map { (g, list) ->
         val p = list.first().second

@@ -83,7 +83,7 @@ internal fun LiveTvRepository.scheduleSkippedGuideRetry() {
  */
 internal suspend fun LiveTvRepository.buildProgramsInner(settings: LiveTvSettings, targets: List<EpgTarget>, forceRead: Boolean = false) = withContext(BackgroundWork.cpu()) {
     val automatic = BackgroundWork.isAutomaticUpdate()
-    val paceParser = automatic && com.nuvio.tv.ui.screens.settings.MemoryBudget.isLowRamTier
+    val paceParser = automatic && com.nuvio.tv.core.performance.PerformanceMode.lightBox
     val all = _channels.value
     if (all.isEmpty()) {
         rangeMutex.withLock {
@@ -224,6 +224,8 @@ internal suspend fun LiveTvRepository.buildProgramsInner(settings: LiveTvSetting
         val idHits: Map<String, Collection<LiveChannel>>,
         val nameHits: Map<String, Collection<LiveChannel>>,
         val reused: Boolean,
+        /** The file version its matches were made from; null when they can't be used again. */
+        val matchStamp: String?,
         /** Logos of the guide channels kept after [slim] (the full channel list is let go). */
         val icons: Map<String, String> = emptyMap()
     )
@@ -242,7 +244,7 @@ internal suspend fun LiveTvRepository.buildProgramsInner(settings: LiveTvSetting
         read.entries.forEach { e -> if (e.id in needed) e.icon?.takeIf { it.isNotBlank() }?.let { icons[e.id] = it } }
         val meta = HashMap<String, EpgDatabase.StagedMeta>(needed.size * 2)
         needed.forEach { id -> read.meta[id]?.let { meta[id] = it } }
-        return GuideRead(read.target, read.order, emptyList(), meta, read.idHits, read.nameHits, read.reused, icons)
+        return GuideRead(read.target, read.order, emptyList(), meta, read.idHits, read.nameHits, read.reused, read.matchStamp, icons)
     }
     // What a guide's stored listings depend on besides the file itself: the hours kept.
     val windowStamp = "|${settings.epgPastHours}|${settings.epgFutureDays}"
@@ -252,14 +254,17 @@ internal suspend fun LiveTvRepository.buildProgramsInner(settings: LiveTvSetting
      * already read in and nothing it depends on has changed, otherwise read in now. Not a
      * suspending function on purpose: a read is written in one go, on one thread.
      * [force]: read the file even if its stored copy looks up to date.
+     * [previous]: this guide's earlier read in the same update, when it's read again for more listings.
      */
-    fun readGuide(order: Int, target: EpgTarget, force: Boolean): GuideRead? {
+    fun readGuide(order: Int, target: EpgTarget, force: Boolean, previous: GuideRead? = null): GuideRead? {
         val file = epgFile(target.fileId)
         val src = target.fileId
         val stamp = targetStamp(target) + windowStamp
         val pinnedIds = overrides.values.filter { it.sourceId == target.fileId }.mapTo(HashSet()) { it.xmltvId }
-        // A guide channel's matches point at the playlist index's own lists (no copy each);
-        // only a guide channel matched through more than one list gets a merged set.
+        // A guide channel's matches point at the playlist index's own lists, even when several names match.
+        // An older file's stamp can hold only its length, so its date is added.
+        val fileVersion = "$stamp|${file.lastModified()}"
+        var matchStamp: String? = null
         val idHits = HashMap<String, Collection<LiveChannel>>()
         val nameHits = HashMap<String, Collection<LiveChannel>>()
         val matchedNames = HashSet<String>()
@@ -293,7 +298,7 @@ internal suspend fun LiveTvRepository.buildProgramsInner(settings: LiveTvSetting
                     }
                 }
             }
-            return GuideRead(target, order, entries, meta, idHits, nameHits, reused)
+            return GuideRead(target, order, entries, meta, idHits, nameHits, reused, matchStamp)
         }
         /**
          * The guide channels wanted from a guide whose shows came before any channel list:
@@ -323,6 +328,8 @@ internal suspend fun LiveTvRepository.buildProgramsInner(settings: LiveTvSetting
         }
         /** Reading the file didn't work out: what was stored from it before is kept in use. */
         fun fallBack(): GuideRead? {
+            if (previous != null) return previous
+            matchStamp = null
             val state = runCatching { guideDb.sourceState(src) }.getOrNull() ?: return null
             val (entries, _) = stored(state) ?: return null
             LIVE_REPORT.add("Guide \"${target.name}\": kept the listings stored from it before")
@@ -347,6 +354,7 @@ internal suspend fun LiveTvRepository.buildProgramsInner(settings: LiveTvSetting
                     val missing = wanted.count { it !in state.meta }
                     if (missing == 0) {
                         LIVE_REPORT.add("Guide \"${target.name}\": file unchanged, used the listings stored before (${state.meta.count { it.value.count > 0 }} guide channels)")
+                        if (state.listed > 0) matchStamp = fileVersion
                         return done(entries, state.meta, reused = true)
                     }
                     LIVE_REPORT.add("Guide \"${target.name}\": file unchanged, but $missing more of its channels are needed now: reading it again")
@@ -359,7 +367,7 @@ internal suspend fun LiveTvRepository.buildProgramsInner(settings: LiveTvSetting
 
         // Memory nearly full (a huge playlist): reading another guide would freeze the
         // app, so it's left for later and the report says so.
-        if (order > 0) {
+        if (order > 0 && previous == null) {
             val rt = Runtime.getRuntime()
             fun used() = rt.totalMemory() - rt.freeMemory()
             if (used() > rt.maxMemory() * 0.85) System.gc()
@@ -418,7 +426,18 @@ internal suspend fun LiveTvRepository.buildProgramsInner(settings: LiveTvSetting
                         writer.add(xid, cleanListings(list).shiftedBy(target.shiftMs), { isPlaceholder(it) }, keepRows = xid !in countOnly)
                     },
                     selectChannels = { xmlChannels ->
-                        xmlChannels.values.forEach { matchEntry(it.id, it.displayNames) }
+                        // Read again in the same update: same file, same playlist index, so the same matches.
+                        // A changed file or a guide without a channel list is matched afresh.
+                        if (previous != null && previous.matchStamp == fileVersion && xmlChannels.isNotEmpty() &&
+                            xmlChannels.keys.containsAll(previous.idHits.keys) &&
+                            xmlChannels.keys.containsAll(previous.nameHits.keys)
+                        ) {
+                            idHits.putAll(previous.idHits)
+                            nameHits.putAll(previous.nameHits)
+                            LIVE_REPORT.add("Guide recovery: reused channel matches")
+                        } else {
+                            xmlChannels.values.forEach { matchEntry(it.id, it.displayNames) }
+                        }
                         if (xmlChannels.isEmpty()) null
                         else (idHits.keys + nameHits.keys + pinnedIds).also { selected = it; listed = xmlChannels.size }
                     }
@@ -479,6 +498,7 @@ internal suspend fun LiveTvRepository.buildProgramsInner(settings: LiveTvSetting
                 "(${meta.values.sumOf { if (it.hasRows) it.count else 0 }} listings" +
                 (if (countOnly.isEmpty()) ")" else ", ${meta.values.sumOf { if (it.hasRows) 0 else it.count }} more not needed)")
         )
+        if (listed > 0 && parsed.error == null) matchStamp = fileVersion
         return done(entries, meta, reused = false)
     }
 
@@ -519,14 +539,21 @@ internal suspend fun LiveTvRepository.buildProgramsInner(settings: LiveTvSetting
             val rt = Runtime.getRuntime()
             LIVE_REPORT.add("  memory after \"${target.name}\": ${(rt.totalMemory() - rt.freeMemory()) / 1048576} of ${rt.maxMemory() / 1048576} MB")
         }
+        var mergedNames = 0
+        var largestNameMatch = 0
         val matchedChannels = HashSet<String>().also { keys ->
             read.idHits.values.forEach { l -> l.forEach { keys += it.key } }
-            read.nameHits.values.forEach { l -> l.forEach { keys += it.key } }
+            read.nameHits.values.forEach { matches ->
+                if (matches is MergedHits) mergedNames++
+                largestNameMatch = maxOf(largestNameMatch, matches.size)
+                matches.forEach { keys += it.key }
+            }
         }.size
         LIVE_REPORT.add(
             "Guide \"${target.name}\": ${entries.size} guide channels, ${meta.count { it.value.count > 0 }} with listings kept; " +
                 "matched ${read.idHits.size} by id, ${read.nameHits.size} by name → $matchedChannels channels, $count listings"
         )
+        LIVE_REPORT.add("Guide name matching: $mergedNames merged ids, largest candidate count $largestNameMatch (including overlaps)")
         // Most of the guide left unmatched: a few names from each side, so it's clear why.
         if (count > 0 && entries.size >= 20 && read.idHits.size + read.nameHits.size < entries.size / 5) {
             val hit = read.idHits.keys + read.nameHits.keys
@@ -587,10 +614,25 @@ internal suspend fun LiveTvRepository.buildProgramsInner(settings: LiveTvSetting
         best.values.forEach { check(it.sourceId, it.xmltvId) }
         overrides.values.forEach { if (!it.isNone) check(it.sourceId, it.xmltvId) }
         if (again.isNotEmpty()) {
+            best.clear()
+            val heap = Runtime.getRuntime()
+            fun usedBytes() = heap.totalMemory() - heap.freeMemory()
             again.forEach { (src, n) ->
                 val old = reads[src] ?: return@forEach
                 LIVE_REPORT.add("Guide \"${old.target.name}\": read again, $n channel(s) use listings from it that weren't kept")
-                readGuide(old.order, old.target, force = true)?.let { reads[src] = slim(it) }
+                // This can be the first (or only) guide. With memory nearly full, the guide on screen stays as it is
+                // and the usual retry comes back to it.
+                if (usedBytes() > heap.maxMemory() * 0.85) System.gc()
+                val startMb = usedBytes() / 1048576
+                if (usedBytes() > heap.maxMemory() * 0.85) {
+                    guideSkippedForMemory = true
+                    LIVE_REPORT.add("Guide recovery deferred: $startMb MB used")
+                    return@withContext
+                }
+                readGuide(old.order, old.target, force = true, previous = old)?.let {
+                    if (it !== old) reads[src] = slim(it)
+                }
+                LIVE_REPORT.add("Guide recovery: heap $startMb to ${usedBytes() / 1048576} MB")
             }
             best = choose()
         }
@@ -720,7 +762,7 @@ internal class GuideNameMatchers {
 /**
  * Adds [chans] to a guide channel's matches. The first match keeps the index's own list as it
  * is (on huge playlists, copying it for every guide channel ran the app out of memory); a
- * second one merges both into a set of its own, so the index lists are never changed.
+ * second one keeps both lists side by side, so the index lists are never copied or changed.
  */
 internal fun LiveTvRepository.addHit(hits: HashMap<String, Collection<LiveChannel>>, id: String, chans: Collection<LiveChannel>) {
     if (chans.isEmpty()) return
@@ -728,8 +770,8 @@ internal fun LiveTvRepository.addHit(hits: HashMap<String, Collection<LiveChanne
     when {
         cur == null -> hits[id] = chans
         cur === chans -> Unit
-        cur is MergedHits -> cur.addAll(chans)
-        else -> hits[id] = MergedHits(cur).apply { addAll(chans) }
+        cur is MergedHits -> cur.parts.add(chans)
+        else -> hits[id] = MergedHits(cur).apply { parts.add(chans) }
     }
 }
 internal fun LiveTvRepository.readGuideCollapse(): Pair<String, Int>? = runCatching {

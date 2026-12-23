@@ -424,9 +424,9 @@ internal fun SportsRepository.otherLeagueEvery(d: LeagueData, now: Long): Long {
     return if (smallMemory) maxOf(base, 3 * HOUR) else base
 }
 internal fun SportsRepository.lastChecked(key: String, d: LeagueData?): Long = maxOf(d?.fetchedAt ?: 0L, checkedAt[key] ?: 0L)
-internal fun SportsRepository.sameAsLast(key: String, raws: List<String>): Boolean {
+internal fun SportsRepository.sameAsLast(key: String, raws: List<SportsReply>): Boolean {
     var h = raws.size.toLong()
-    for (r in raws) h = h * 1_000_003L + r.length * 31L + r.hashCode()
+    for (r in raws) h = h * 1_000_003L + r.fingerprint
     return lastAnswer.put(key, h) == h
 }
 /** Saves games in the app's own short form (see [SportsEventCodec]). */
@@ -434,17 +434,15 @@ internal fun SportsRepository.saveGames(file: File, at: Long, games: List<Sports
     sportsCatching { file.writeText("P$at\n" + SportsEventCodec.encode(games)) }
 }
 /** Games saved by [saveGames], or by older versions as the feed's answer (read the old way). */
-internal fun SportsRepository.readGames(l: League, text: String, key: String): Pair<Long, List<SportsEvent>>? {
-    val nl = text.indexOf('\n')
-    if (nl <= 0) return null
-    val head = text.substring(0, nl)
+internal fun SportsRepository.readGames(l: League, file: File, key: String): Pair<Long, List<SportsEvent>>? {
+    val (head, saved) = SportsReply.of(file).splitLine()
     return if (head.startsWith("P")) {
         val at = head.substring(1).toLongOrNull() ?: return null
-        at to (SportsEventCodec.decode(text.substring(nl + 1)) ?: return null)
+        at to (SportsEventCodec.decode(saved) ?: return null)
     } else {
         val at = head.toLongOrNull() ?: return null
         resave += key
-        at to text.substring(nl + 1).split(RAW_SEP).flatMap { sportsCatching { SportsFeeds.parseScoreboard(l, it) }.getOrDefault(emptyList()) }.distinctBy { it.id }
+        at to saved.toString().split(RAW_SEP).flatMap { sportsCatching { SportsFeeds.parseScoreboard(l, it) }.getOrDefault(emptyList()) }.distinctBy { it.id }
     }
 }
 /** Memory more than 70% used: leave leagues nobody is looking at for a later round. */
@@ -522,7 +520,7 @@ internal suspend fun SportsRepository.updateWeek(now: Long, force: Boolean) {
             // One request for the whole week; a feed that won't take a range of days: a day at a time.
             // A day at a time (ESPN turns down a range of days).
             val askDirect = feeds.sharedDead(now) || (useDirect && feeds.scoreboardRefusal(l, now) == null)
-            val raws: List<String>? = if (askDirect) singleDays.mapNotNull { d ->
+            val raws: List<SportsReply>? = if (askDirect) singleDays.mapNotNull { d ->
                 com.nuvio.tv.livetv.data.BackgroundWork.awaitOnDemandIdle()
                 sportsCatching { feeds.scoreboardDayRaw(l, d) }.getOrNull()
             }
@@ -715,7 +713,7 @@ internal suspend fun SportsRepository.updatePast(now: Long) {
     val gate = Semaphore(if (smallMemory) 1 else 3)
     coroutineScopeFetch(due) { l ->
         gate.withPermit {
-            val raws: List<String> = singleDays.mapNotNull { d ->
+            val raws: List<SportsReply> = singleDays.mapNotNull { d ->
                 com.nuvio.tv.livetv.data.BackgroundWork.awaitOnDemandIdle()
                 sportsCatching { feeds.scoreboardDayRaw(l, d) }.getOrNull()
             }
@@ -746,7 +744,7 @@ internal suspend fun SportsRepository.updateOneSchedule(t: FollowedTeam, now: Lo
     val cur = scheduleData.value[t.key]
     // A saved schedule that still holds a game gone stale (live for days, or never started) is fetched again now.
     if (cur != null && now - cur.fetchedAt < (if (force) HOUR else 6 * HOUR) && cur.events.none { SportsStale.isStale(it, now) }) return
-    val raws = ArrayList<Pair<League, String>>()
+    val raws = ArrayList<Pair<League, SportsReply>>()
     sportsCatching { feeds.teamScheduleRaw(path, t.teamId, fixtures = false) }.getOrNull()?.let { raws += l to it }
     if (path.startsWith("soccer/") || l.national) {
         com.nuvio.tv.livetv.data.BackgroundWork.awaitOnDemandIdle()
@@ -773,12 +771,14 @@ internal suspend fun SportsRepository.updateOneSchedule(t: FollowedTeam, now: Lo
     val list = withContext(com.nuvio.tv.livetv.data.BackgroundWork.quiet) { mergeSchedule(raws) }
     scheduleData.update { it + (t.key to LeagueData(list, at, null)) }
     sportsCatching {
-        File(dir, "ts_${safe(t.key)}.json").writeText("$at\n" + raws.joinToString(RAW_SEP) { (rl, raw) -> rl.id + "\t" + raw })
+        // Only the short form: the feed's own answers (a whole season each, several megabytes a
+        // team) used to be saved beside it and were never read again while it was there.
         File(dir, "ts2_${safe(t.key)}.json").writeText("P$at\n" + SportsEventCodec.encode(list))
+        File(dir, "ts_${safe(t.key)}.json").delete()
     }
 }
 /** One list from a team's schedule answers: each game once, under the first competition it came with. */
-internal fun SportsRepository.mergeSchedule(raws: List<Pair<League, String>>): List<SportsEvent> {
+internal fun SportsRepository.mergeSchedule(raws: List<Pair<League, SportsReply>>): List<SportsEvent> {
     val byId = LinkedHashMap<String, SportsEvent>()
     for ((rl, raw) in raws) {
         // First answer wins: the team's main league is asked first, and only has its own
@@ -816,7 +816,7 @@ internal fun SportsRepository.cachedTeams(league: League): List<TeamInfo> {
     if (!file.exists()) return emptyList()
     // Kept once read: each followed team of a league asked for it again, reading and parsing a
     // file of hundreds of teams every time at start-up.
-    val teams = sportsCatching { SportsFeeds.parseTeams(league, file.readText()) }.getOrDefault(emptyList())
+    val teams = sportsCatching { SportsFeeds.parseTeams(league, SportsReply.of(file)) }.getOrDefault(emptyList())
     if (teams.isNotEmpty()) synchronized(teamCache) { teamCache[league.id] = teams }
     return teams
 }

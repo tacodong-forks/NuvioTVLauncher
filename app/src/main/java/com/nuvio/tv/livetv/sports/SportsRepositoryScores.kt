@@ -178,8 +178,8 @@ fun SportsRepository.tableLeagues(f: SportsFollows = follows.value): List<League
     }
     return ids.mapNotNull { SportsCatalog.league(it) }.filter { mayHaveTable(it) }
 }
-internal fun SportsRepository.parseTable(league: League, raw: String, at: Long): Standings? = runCatching {
-    if (league.id.startsWith("tsdb/")) Standings.parseTsdb(league, raw, at, context) else Standings.parseEspn(league, raw, at, context)
+internal fun SportsRepository.parseTable(league: League, raw: SportsReply, at: Long): Standings? = runCatching {
+    if (league.id.startsWith("tsdb/")) Standings.parseTsdb(league, raw.toString(), at, context) else Standings.parseEspn(league, raw, at, context)
 }.getOrNull()?.takeIf { s -> s.groups.any { it.rows.isNotEmpty() } }
 /** The tables My Sports' row headers need ("2nd in Premier League"): your teams' own leagues. */
 suspend fun SportsRepository.loadTeamTables() {
@@ -216,7 +216,7 @@ suspend fun SportsRepository.teamGames(team: TeamInfo): List<SportsEvent> = with
     val cur = lookedUp.value[team.key]
     val path = league?.espnPath
     if (!followed && league != null && path != null && (cur == null || now - cur.fetchedAt > HOUR)) {
-        val raws = ArrayList<Pair<League, String>>()
+        val raws = ArrayList<Pair<League, SportsReply>>()
         runCatching { feeds.teamScheduleRaw(path, team.id, fixtures = false) }.getOrNull()?.let { raws += league to it }
         if (path.startsWith("soccer/") || league.national) {
             runCatching { feeds.teamScheduleRaw(path, team.id, fixtures = true) }.getOrNull()?.let { raws += league to it }
@@ -255,9 +255,9 @@ internal fun SportsRepository.leagueTeams(league: League): List<TeamInfo> {
     if (league.espnPath == null) return emptyList()
     val file = File(dir, "teams_${safe(league.id)}.json")
     val fresh = file.exists() && System.currentTimeMillis() - file.lastModified() < 7 * DAY
-    val raw = (if (fresh) runCatching { file.readText() }.getOrNull() else null)
-        ?: runCatching { feeds.teamsRaw(league).also { runCatching { file.writeText(it) } } }.getOrNull()
-        ?: runCatching { file.readText() }.getOrNull()
+    val raw = (if (fresh) runCatching { SportsReply.of(file) }.getOrNull() else null)
+        ?: runCatching { feeds.teamsRaw(league).also { runCatching { it.saveTo(file) } } }.getOrNull()
+        ?: runCatching { SportsReply.of(file) }.getOrNull()
         ?: return emptyList()
     val list = runCatching { SportsFeeds.parseTeams(league, raw) }.getOrDefault(emptyList())
         .sortedBy { (it.location ?: it.fullName).lowercase(Locale.ROOT) }
@@ -286,12 +286,12 @@ internal suspend fun SportsRepository.loadSummary(ev: SportsEvent): GameSummary?
     val tsdbId = if (league.espnPath == null && ev.id.startsWith("tsdb:") && ev.home != null) ev.id.substringAfterLast(':') else null
     val id = ev.espnId ?: tsdbId ?: return@withContext null
     if (league.espnPath == null && tsdbId == null) return@withContext null
-    val sig = "${ev.away?.score}-${ev.home?.score}-${ev.state}"
+    val sig = summarySig(ev)
     val cached = synchronized(summaryCache) { summaryCache[ev.id] }
     if (cached != null && cached.sig == sig && System.currentTimeMillis() - cached.at < (if (ev.state == GameState.LIVE) 25_000 else 30 * MINUTE)) return@withContext cached
     if (tsdbId != null && ev.state == GameState.PRE) return@withContext null
     val root = runCatching {
-        if (tsdbId != null) SportsFeeds.tsdbSummary(feeds.tsdbGameRaw(tsdbId), ev) else feeds.summaryJson(league, id)
+        if (tsdbId != null) SportsFeeds.tsdbSummary(feeds.tsdbGameRaw(tsdbId), ev) else feeds.summaryJson(league, id, videos = ev.state == GameState.POST)
     }.getOrNull() ?: return@withContext cached
     val plays = if (ev.state == GameState.PRE) emptyList() else runCatching { SportsFeeds.parseSummary(root) }.getOrDefault(emptyList())
     val extras = runCatching { SportsExtras.parse(root, ev, league.sport, context) }.getOrDefault(GameExtras())
@@ -303,10 +303,22 @@ internal suspend fun SportsRepository.loadSummary(ev: SportsEvent): GameSummary?
 /** The game's scoring plays (touchdowns, goals…), when ESPN has them. */
 suspend fun SportsRepository.scoringPlays(ev: SportsEvent): List<ScoringPlay> {
     if (ev.state == GameState.PRE) return emptyList()
-    val plays = summaryFor(ev)?.plays.orEmpty()
+    return shownPlays(summaryFor(ev), ev)
+}
+
+/** The scoring plays read before, at this same score, without asking for anything. */
+fun SportsRepository.knownPlays(ev: SportsEvent): List<ScoringPlay> {
+    if (ev.state == GameState.PRE) return emptyList()
+    return shownPlays(synchronized(summaryCache) { summaryCache[ev.id] }?.takeIf { it.sig == summarySig(ev) }, ev)
+}
+
+internal fun SportsRepository.shownPlays(summary: GameSummary?, ev: SportsEvent): List<ScoringPlay> {
+    val plays = summary?.plays.orEmpty()
     // Score Delay: a play past the score shown waits until that score shows.
     return if (scoreDelayMs.value > 0) SportsScoreDelay.playsUpTo(plays, ev) else plays
 }
+
+internal fun summarySig(ev: SportsEvent) = "${ev.away?.score}-${ev.home?.score}-${ev.state}"
 /** Everything else about the game ESPN has (see [GameExtras]); null when there's nothing to ask. */
 suspend fun SportsRepository.gameExtras(ev: SportsEvent): GameExtras? = heldExtras(ev)?.shown
 suspend fun SportsRepository.heldExtras(ev: SportsEvent): HeldExtras? {

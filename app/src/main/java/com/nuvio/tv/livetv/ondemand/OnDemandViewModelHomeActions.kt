@@ -1,5 +1,7 @@
 package com.nuvio.tv.livetv.ondemand
 
+import com.nuvio.tv.domain.model.WatchProgress
+import com.nuvio.tv.livetv.model.LiveTvSettings
 import androidx.lifecycle.viewModelScope
 import com.nuvio.tv.livetv.model.LiveUserState
 import com.nuvio.tv.livetv.parental.ParentalControls
@@ -62,36 +64,38 @@ fun OnDemandViewModel.stopTrailers() { trailerJob?.cancel() }
  * started and haven't finished, last watched first: one card per movie or series, the series
  * on the episode you watched last. Hidden groups and playlists (and locked ones) stay out.
  */
-internal suspend fun OnDemandViewModel.continueWatching(user: com.nuvio.tv.livetv.model.LiveUserState, limit: Int): List<VodItem> {
-    val settings = prefs.settings.first()
-    val all = runCatching { watchProgressRepository.allProgress.first() }.getOrDefault(emptyList())
-    val latest = all.asSequence()
-        .filter { VodHomeIds.uidOf(it.contentId) != null }
+internal suspend fun OnDemandViewModel.continueWatching(
+    progress: List<WatchProgress>, user: LiveUserState, settings: LiveTvSettings, limit: Int
+): List<Pair<VodItem, WatchProgress>> {
+    val latest = progress.asSequence()
         .filter { p -> p.duration <= 0L || p.position < p.duration * 0.92 }
         .filter { p -> p.position > 0L || (p.progressPercent ?: 0f) > 0f }
         .sortedByDescending { it.lastWatched }
         .distinctBy { it.contentId }
         .toList()
-    continueAt.clear()
-    val out = ArrayList<VodItem>()
+    // Each category query counts titles across the whole kind. Share it only within this refresh.
+    val categoryNames = mutableMapOf<VodKind, Map<String, String>>()
+    val out = ArrayList<Pair<VodItem, WatchProgress>>()
     for (p in latest) {
         if (out.size >= limit) break
         val uid = VodHomeIds.uidOf(p.contentId) ?: continue
         val item = repository.itemByUid(uid) ?: continue
         val cat = "${item.kind.key}:${item.playlistId}:${item.categoryId}"
         if (user.hidesVodCategory(cat)) continue
-        val catName = runCatching { repository.categories(item.kind).firstOrNull { it.uid == cat }?.name }.getOrNull().orEmpty()
+        val catName = categoryNames.getOrPut(item.kind) {
+            runCatching { repository.categories(item.kind).associate { it.uid to it.name } }
+                .rethrowCancel().getOrDefault(emptyMap())
+        }[cat].orEmpty()
         if (ParentalControls.isLocked("vod:$cat", catName, settings, user.lockedGroups)) continue
         // Adult titles never show here (and their saved place is taken out).
         if (repository.isAdult(item)) continue
-        continueAt[item.uid] = p
-        out += item
+        out += item to p
     }
     return out
 }
 /** Titles taken off Home stay off its On Demand rows; Continue Watching On Demand keeps its own list. */
-internal fun OnDemandViewModel.withoutRemovedFromHome(items: List<VodItem>, user: com.nuvio.tv.livetv.model.LiveUserState, spec: HomeScreenRowSpec): List<VodItem> =
-    if (spec.source == com.nuvio.tv.livetv.home.HomeLiveRow.VOD_CONTINUE || user.vodHiddenHome.isEmpty()) items
+internal fun OnDemandViewModel.withoutRemovedFromHome(items: List<VodItem>, user: LiveUserState): List<VodItem> =
+    if (user.vodHiddenHome.isEmpty()) items
     else items.filterNot { it.uid in user.vodHiddenHome }
 /**
  * Home's remove on an On Demand card. On a Continue Watching card its saved place is cleared, so
@@ -107,7 +111,7 @@ fun OnDemandViewModel.removeFromHome(metaId: String) {
         } else {
             prefs.hideVodOnHome(uid)
             for (spec in homeRowSpecs) {
-                if (spec.source == com.nuvio.tv.livetv.home.HomeLiveRow.VOD_CONTINUE) continue
+                if (spec.isContinue) continue
                 val key = homeRowKey(spec.rowId)
                 val have = homeItems[key] ?: continue
                 if (have.none { it.uid == uid }) continue

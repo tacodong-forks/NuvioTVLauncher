@@ -65,7 +65,7 @@ fun LiveTvRepository.ensureRange(fromMs: Long, toMs: Long, channelKeys: List<Str
         val prioritySet = priority.toHashSet()
         val due = keys.toHashSet()
         val ordered = priority.filter { it in due } + keys.filter { it !in prioritySet }
-        val pace = com.nuvio.tv.ui.screens.settings.MemoryBudget.isLowRamTier
+        val pace = com.nuvio.tv.core.performance.PerformanceMode.lightBox
         var processed = 0
         for (batch in ordered.chunked(60)) {
             if (pace && processed >= priority.size && BackgroundWork.remoteInputActive()) delay(8)
@@ -267,7 +267,7 @@ internal fun LiveTvRepository.nearbyGuideKeys(rows: List<LiveChannel>, center: I
 }
 
 internal suspend fun LiveTvRepository.readGuideAhead(watching: Boolean, select: () -> List<String>) {
-    if (!guideInDb || BackgroundWork.onDemandPlaying.value || com.nuvio.tv.ui.screens.settings.MemoryBudget.isLowRamTier) return
+    if (!guideInDb || BackgroundWork.onDemandPlaying.value || com.nuvio.tv.core.performance.PerformanceMode.lightBox) return
     val token = guideShowing.get()
     withContext(if (watching) BackgroundWork.quiet else BackgroundWork.reads) {
         val owner = kotlinx.coroutines.currentCoroutineContext()[kotlinx.coroutines.Job]!!

@@ -3,9 +3,9 @@ package com.nuvio.tv.ui.screens.home
 import android.content.Context
 import android.util.AtomicFile
 import com.nuvio.tv.core.auth.AuthManager
+import com.nuvio.tv.core.performance.PerformanceMode
 import com.nuvio.tv.domain.model.AuthState
 import com.nuvio.tv.domain.model.CatalogRow
-import com.nuvio.tv.ui.screens.settings.MemoryBudget
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -31,7 +31,7 @@ class HomeOpeningCatalogCache @Inject constructor(
 
     internal data class Key(val profileId: Int, val owner: String, val digest: String)
 
-    internal fun isEnabled(): Boolean = television && MemoryBudget.isLowRamTier
+    internal fun isEnabled(): Boolean = television && PerformanceMode.lightBox
 
     internal fun key(profileId: Int, inputs: String): Key? {
         if (!isEnabled()) return null

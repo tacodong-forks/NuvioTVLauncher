@@ -1,12 +1,12 @@
 package com.nuvio.tv.livetv.startup
 
 import android.content.Context
+import com.nuvio.tv.core.performance.PerformanceMode
 import com.nuvio.tv.livetv.data.BackgroundWork
 import com.nuvio.tv.livetv.data.LiveTvPreferences
 import com.nuvio.tv.livetv.data.PlaybackMemory
 import com.nuvio.tv.livetv.ui.GuideStationCache
 import com.nuvio.tv.livetv.ui.GuideStations
-import com.nuvio.tv.ui.screens.settings.MemoryBudget
 import com.nuvio.tv.ui.navigation.Screen
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -80,7 +80,7 @@ object LiveTvPreload {
 
         // Only prime a missing index on the existing delayed Home preload. On small boxes
         // channelIndexing is serial, so an opening Guide can reuse this work without a race.
-        if (!settings.groupDuplicateChannels || !MemoryBudget.isLowRamTier) return
+        if (!settings.groupDuplicateChannels || !PerformanceMode.lightBox) return
         // ensureLoaded can have just started the local read. Never wait on the Guide itself.
         withTimeoutOrNull(5_000) { repository.status.first { it.loadedOnce && !it.loading } } ?: return
         withContext(BackgroundWork.channelIndexing) {

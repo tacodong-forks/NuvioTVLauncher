@@ -82,7 +82,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.collectLatest
 import com.nuvio.tv.livetv.data.BackgroundWork
-import com.nuvio.tv.ui.screens.settings.MemoryBudget
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
 
@@ -212,7 +211,8 @@ internal fun ModernHomeRowsList(
             .distinctUntilChanged()
             .debounce(240L) // VERTICAL_PREFETCH_DEBOUNCE_MS
             .collectLatest { lastVisibleRowIndex ->
-                val constrained = MemoryBudget.isLowRamTier
+                val constrained = PerformanceMode.lightBox
+                com.nuvio.tv.RemoteMotion.awaitIdle()
                 withContext(Dispatchers.IO) {
                     for (rowOffset in 1..prefetchAheadRows) {
                         val row = latestCarouselRowsForImagePrefetch.value.list
@@ -265,6 +265,7 @@ internal fun ModernHomeRowsList(
             // Debounce: restarts on every new emission during rapid scroll.
             // Only fires when visible indices stabilize for 240ms.
             delay(240)
+            com.nuvio.tv.RemoteMotion.awaitIdle()
             val rows = latestCarouselRowsForLazy.value
             for (idx in firstVisible.coerceAtLeast(0)..(lastVisible + prefetchAheadForLazy)) {
                 val row = rows.list.getOrNull(idx) ?: continue

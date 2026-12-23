@@ -44,7 +44,14 @@ internal class SportsFeeds(
 
     private val scoreboardRefusals = SportsScoreRefusals()
 
-    internal fun get(url: String, scoreLeague: League? = null): String {
+    internal fun get(url: String, scoreLeague: League? = null): String =
+        ask(url, scoreLeague) { it.string() }
+
+    /** Like [get], for the big replies that are asked for over and over (see [SportsReply]). */
+    private fun reply(url: String, scoreLeague: League? = null): SportsReply =
+        ask(url, scoreLeague) { SportsReply.of(it) }
+
+    private inline fun <T> ask(url: String, scoreLeague: League?, read: (okhttp3.ResponseBody) -> T): T {
         val req = Request.Builder().url(url)
             .header("Accept", "application/json")
             // No made-up browser name: ESPN's network turns away requests that claim to be Chrome
@@ -59,7 +66,7 @@ internal class SportsFeeds(
         http.newCall(req).execute().use { r ->
             if (espnLeague != null) scoreboardRefusals.record(espnLeague, r.code, System.currentTimeMillis())
             if (!r.isSuccessful) throw java.io.IOException("HTTP ${r.code}")
-            return r.body?.string() ?: throw java.io.IOException("empty answer")
+            return read(r.body ?: throw java.io.IOException("empty answer"))
         }
     }
 
@@ -69,27 +76,27 @@ internal class SportsFeeds(
     // ------------------------------------------------------------------ ESPN
 
     /** Raw scoreboard for [league] over the days [fromDay]..[toDay] ("yyyyMMdd", US Eastern days). */
-    fun scoreboardRaw(league: League, fromDay: String, toDay: String): String =
+    fun scoreboardRaw(league: League, fromDay: String, toDay: String): SportsReply =
         if (OtherFeeds.handles(league.espnPath)) otherScoreboard(league) { read ->
             OtherFeeds.scoreboard(league.espnPath!!, fromDay, toDay, read)
         }
-        else get("$ESPN${league.espnPath}/scoreboard?dates=$fromDay-$toDay&limit=1000${league.espnQuery}", league)
+        else reply("$ESPN${league.espnPath}/scoreboard?dates=$fromDay-$toDay&limit=1000${league.espnQuery}", league)
 
     /** One day only (for leagues whose feed won't take a range of days). */
-    fun scoreboardDayRaw(league: League, day: String): String =
+    fun scoreboardDayRaw(league: League, day: String): SportsReply =
         if (OtherFeeds.handles(league.espnPath)) otherScoreboard(league) { read ->
             OtherFeeds.scoreboard(league.espnPath!!, day, day, read)
         }
-        else get("$ESPN${league.espnPath}/scoreboard?dates=$day&limit=1000${league.espnQuery}", league)
+        else reply("$ESPN${league.espnPath}/scoreboard?dates=$day&limit=1000${league.espnQuery}", league)
 
     /** The feed's own pick of days (no date asked for): the last resort. */
-    fun scoreboardDefaultRaw(league: League): String =
+    fun scoreboardDefaultRaw(league: League): SportsReply =
         if (OtherFeeds.handles(league.espnPath)) otherScoreboard(league) { read ->
             OtherFeeds.scoreboardNow(league.espnPath!!, read)
         }
-        else get("$ESPN${league.espnPath}/scoreboard?limit=1000${league.espnQuery}", league)
+        else reply("$ESPN${league.espnPath}/scoreboard?limit=1000${league.espnQuery}", league)
 
-    private fun otherScoreboard(league: League, read: ((String) -> String) -> String): String {
+    private fun otherScoreboard(league: League, read: ((String) -> String) -> String): SportsReply {
         val raw = read { get(it, league) }
         // Cricket combines several requests. If there was a refusal and none yielded a game,
         // keep the saved games and try the shared copy instead of publishing an empty scoreboard.
@@ -97,36 +104,37 @@ internal class SportsFeeds(
         if (refusal != null && JSONObject(raw).optJSONArray("events")?.length() == 0) {
             throw java.io.IOException("HTTP $refusal")
         }
-        return raw
+        return SportsReply.of(raw)
     }
 
-    fun teamsRaw(league: League): String =
-        if (OtherFeeds.handles(league.espnPath)) OtherFeeds.teams(league.espnPath!!) { get(it) }
-        else get("$ESPN${league.espnPath}/teams?limit=1000")
+    fun teamsRaw(league: League): SportsReply =
+        if (OtherFeeds.handles(league.espnPath)) SportsReply.of(OtherFeeds.teams(league.espnPath!!) { get(it) })
+        else reply("$ESPN${league.espnPath}/teams?limit=1000")
 
     /**
      * A team's season from ESPN: results and games to come (US sports), or, for football with
      * [fixtures], the games still to play (without it, the results so far).
      */
-    fun teamScheduleRaw(leaguePath: String, teamId: String, fixtures: Boolean): String =
-        if (OtherFeeds.handles(leaguePath)) { if (fixtures) "{}" else OtherFeeds.teamSchedule(leaguePath, teamId) { get(it) } }
-        else get("$ESPN$leaguePath/teams/$teamId/schedule" + if (fixtures) "?fixture=true" else "")
+    fun teamScheduleRaw(leaguePath: String, teamId: String, fixtures: Boolean): SportsReply =
+        if (OtherFeeds.handles(leaguePath)) SportsReply.of(if (fixtures) "{}" else OtherFeeds.teamSchedule(leaguePath, teamId) { get(it) })
+        else reply("$ESPN$leaguePath/teams/$teamId/schedule" + if (fixtures) "?fixture=true" else "")
 
     fun summary(league: League, espnId: String): List<ScoringPlay> = parseSummary(summaryJson(league, espnId))
 
-    /** A game's whole summary (scoring, stats, leaders, standings, venue…). */
-    fun summaryJson(league: League, espnId: String): JSONObject {
+    /** A game's summary (scoring, stats, leaders, standings, venue…), with its videos only when [videos]. */
+    fun summaryJson(league: League, espnId: String, videos: Boolean = false): JSONObject {
         if (!OtherFeeds.espnExtras(league.espnPath)) throw java.io.IOException("no game page for this league")
         if (OtherFeeds.handles(league.espnPath)) return OtherFeeds.summary(league.espnPath!!, espnId) { get(it) }
-        return JSONObject(get("$ESPN${league.espnPath}/summary?event=$espnId"))
+        return reply("$ESPN${league.espnPath}/summary?event=$espnId")
+            .read(if (videos) JsonSkim.SUMMARY_WITH_VIDEOS else JsonSkim.SUMMARY)
     }
 
     /** A league table (ESPN's standings address, see [Standings.espnUrl]). */
-    fun standingsRaw(url: String): String {
+    fun standingsRaw(url: String): SportsReply {
         // HockeyTech and Minor League Baseball: their own tables, in ESPN's shape.
         val path = Regex("""/sports/(.+?)/standings""").find(url)?.groupValues?.get(1)
-        if (OtherFeeds.handles(path)) return OtherFeeds.standings(path!!) { get(it) } ?: throw java.io.IOException("no table")
-        return get(url)
+        if (OtherFeeds.handles(path)) return SportsReply.of(OtherFeeds.standings(path!!) { get(it) } ?: throw java.io.IOException("no table"))
+        return reply(url)
     }
 
     // ------------------------------------------------------------------ sporting-events.org

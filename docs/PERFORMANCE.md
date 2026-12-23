@@ -15,6 +15,10 @@ Settings › Advanced › Performance Mode: Automatic (default), On or Off. It b
 
 For every device: 2 GB boxes count as small whatever heap Android gives the app (2 picture decodes at once, a smaller guide in memory, a smaller trailer buffer, nuTube previews off unless chosen), only one picture is decoded at a time while an arrow is held or tapped quickly, and Modern Home's shade is painted once. Playback buffers still follow `MemoryBudget`.
 
+"Small" is `PerformanceMode.lightBox`: 2 GB of RAM or less, or a heap under 512 MB. Android's stock settings for 2 GB devices allow a 512 MB heap, so `MemoryBudget.isLowRamTier`, which only sees the heap, takes them for big boxes. Use `lightBox` for what the app keeps in memory or does in the background, and `MemoryBudget` only for playback buffers. On a light box the guide is read a window at a time as you scroll, channel indexes are built one at a time, background reads give way to the remote, Home shows its last rows at once, and the first update check waits 20 seconds.
+
+Work nobody is waiting for gives way to the remote. `RemoteMotion.awaitIdle()` holds artwork downloads, previews and look-ups while an arrow is held or tapped quickly (screens and view models); `BackgroundWork.awaitRemoteQuiet()` and `RemotePacer` do the same for long searches on background threads. Reading the whole guide for Sports leaves each show's text in one reused `ListingText`, and asks for 32 guide channels a query so Android never has to run a query again for its next 2 MB.
+
 ## What ships with the app
 
 | Piece | What it does |

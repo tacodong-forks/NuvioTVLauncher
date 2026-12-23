@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.nuvio.tv.BuildConfig
 import com.nuvio.tv.ui.screens.player.NuvioExoPlayerPerformanceHelper
+import com.nuvio.tv.ui.screens.settings.MemoryBudget
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -15,6 +16,9 @@ private const val SMALL_BOX_MAX_BYTES = 2_300L * 1024 * 1024
 
 /** Whether a box with [ramBytes] of real RAM is a small one (2 GB or less); an unknown amount is not. */
 internal fun isSmallBox(ramBytes: Long): Boolean = ramBytes in 1..SMALL_BOX_MAX_BYTES
+
+/** Either sign is enough: little real RAM, or a small heap. */
+internal fun isLightBox(smallBox: Boolean, smallHeap: Boolean): Boolean = smallBox || smallHeap
 
 /**
  * Settings › Advanced › Performance Mode: a lighter app for weak boxes. The choice belongs to this device, so it is
@@ -39,6 +43,13 @@ object PerformanceMode {
     /** 2 GB of RAM or less, whatever the heap Android allows the app. */
     @Volatile var smallBox = false
         private set
+
+    /**
+     * A box to go easy on: little RAM, or a small heap. Many 2 GB boxes allow a 512 MB heap, so the heap alone
+     * ([MemoryBudget.isLowRamTier]) takes them for big ones. Playback buffers live in the heap and stay with
+     * [MemoryBudget]; what the app keeps in memory and does in the background goes by this.
+     */
+    val lightBox: Boolean get() = isLightBox(smallBox, MemoryBudget.isLowRamTier)
 
     private val _setting = MutableStateFlow(Setting.AUTOMATIC)
     val setting: StateFlow<Setting> = _setting.asStateFlow()

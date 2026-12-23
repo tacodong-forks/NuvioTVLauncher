@@ -149,6 +149,7 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
         }
         MemoryBudget.init(this)
         PerformanceMode.init(this)
+        RemoteMotion.configure(PerformanceMode.lightBox)
         com.nuvio.tv.livetv.sports.SportsStrings.init(this)
         com.nuvio.tv.data.local.BadStreamLinks.init(this)
         com.nuvio.tv.core.player.StreamThroughputStore.init(this)

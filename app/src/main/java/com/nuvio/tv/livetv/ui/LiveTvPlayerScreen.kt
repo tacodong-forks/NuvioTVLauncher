@@ -358,7 +358,7 @@ fun LiveTvPlayerScreen(
     // Tie background listings to this player, not the lifetime of the app. Any new
     // channel, buffering, browsing, leaving the app or Back cancels even an in-flight read.
     val guideVersion by viewModel.guideGeneration.collectAsStateWithLifecycle()
-    if (com.nuvio.tv.ui.screens.settings.MemoryBudget.isLowRamTier && !playingRecording) {
+    if (com.nuvio.tv.core.performance.PerformanceMode.lightBox && !playingRecording) {
         LaunchedEffect(playback.channelKey, browseKey, guideVersion, now, settings.epgOffsetMinutes) {
             viewModel.loadChannelWindow(listOfNotNull(playback.channelKey, browseKey))
         }
