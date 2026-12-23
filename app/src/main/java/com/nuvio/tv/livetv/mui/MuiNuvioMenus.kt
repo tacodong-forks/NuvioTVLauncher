@@ -1,5 +1,6 @@
 package com.nuvio.tv.livetv.mui
 
+import android.view.Gravity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,13 +34,16 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Text
 import com.nuvio.tv.livetv.modern.ModernPrefs
+import com.nuvio.tv.mobile.MobileMode
 import com.nuvio.tv.mobile.mobileTap
 import com.nuvio.tv.ui.components.NuvioDialog
 import com.nuvio.tv.ui.components.NuvioMenuDialog
@@ -225,6 +230,47 @@ internal fun MuiSidePanel(
             else Modifier.fillMaxWidth(),
             content = body,
         )
+    }
+}
+
+/**
+ * Settings for the page behind them, in Nuvio's dialog at the screen's right edge. The page isn't dimmed, so what a
+ * setting changes shows while the panel is open.
+ */
+@Composable
+internal fun MuiSettingsSheet(
+    title: String,
+    onClose: () -> Unit,
+    subtitle: String? = null,
+    body: @Composable ColumnScope.() -> Unit,
+) {
+    MuiReturnFocusOnClose()
+    val phone = MobileMode.scaffoldShown
+    // Android's own dialog width is narrower than this on some TVs, and squeezed the rows.
+    NuvioDialog(onDismiss = onClose, title = title, subtitle = subtitle, width = 440.dp, usePlatformDefaultWidth = phone) {
+        if (!phone) DialogAtRightEdge()
+        Box(Modifier.weight(1f, fill = false)) {
+            DesignBody {
+                Column(
+                    // Room for the focused button, which grows a little: the scroll clips at its edges.
+                    Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(NuvioTheme.spacing.sm),
+                    content = body,
+                )
+            }
+        }
+    }
+}
+
+/** Call from inside a dialog: puts its window at the right edge, with the page behind it at full brightness. */
+@Composable
+private fun DialogAtRightEdge() {
+    val window = (LocalView.current.parent as? DialogWindowProvider)?.window ?: return
+    val margin = with(LocalDensity.current) { NuvioTheme.spacing.xl.roundToPx() }
+    // As it is put together, not after: it would show in the middle for a moment.
+    SideEffect {
+        window.setGravity(Gravity.END or Gravity.CENTER_VERTICAL)
+        window.setDimAmount(0f)
+        window.attributes = window.attributes.apply { x = margin }
     }
 }
 

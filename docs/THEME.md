@@ -128,7 +128,8 @@ Live TV, Sports, On Demand, Recordings, Downloads, Calendar and Discover keep Nu
 - **Cards and rows** (`MuiFocusBox`): one 2 dp ring in the theme's `FocusRing`, no glow. The accent colour is for badges,
   progress and switches, not for filling a button.
 
-Everything that opens over those pages is Nuvio's too. `MuiMenu`, `MuiDialogFrame`, `MuiSidePanel`,
+Everything that opens over those pages is Nuvio's too. `MuiMenu`, `MuiDialogFrame`, `MuiSidePanel`, `MuiSettingsSheet`
+(the same dialog at the right edge, undimmed, for settings whose changes show behind it: Live TV display),
 `MuiConfirmDialog` and the rest in `livetv/mui/MuiNuvioMenus.kt` keep upstream's names, so its code ports easily, but
 draw `NuvioMenuDialog`, `NuvioDialog` and Nuvio's rows: text only, no icons. When taking a later release, keep this file
 and leave out upstream's versions of those functions. `AppColors` (`ui/theme/Theme.kt`) gives a pop-up the app's colours

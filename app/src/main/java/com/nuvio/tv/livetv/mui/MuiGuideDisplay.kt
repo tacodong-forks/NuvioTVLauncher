@@ -92,11 +92,12 @@ private fun Heading(text: String, note: String? = null) {
     }
 }
 
+/** Two settings, one above the other: side by side their notes wrapped and the rows came out uneven. */
 @Composable
 private fun Two(a: @Composable (Modifier) -> Unit, b: (@Composable (Modifier) -> Unit)? = null) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-        a(Modifier.weight(1f))
-        if (b != null) b(Modifier.weight(1f)) else Spacer(Modifier.weight(1f))
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+        a(Modifier)
+        b?.invoke(Modifier)
     }
 }
 
@@ -131,9 +132,9 @@ internal fun MuiGuideDisplayPanel(
     }
     val on = stringResource(R.string.mui_disp_on)
     val off = stringResource(R.string.mui_disp_off)
-    MuiSidePanel(
+    MuiSettingsSheet(
         title = stringResource(R.string.mui_disp_title), subtitle = stringResource(R.string.mui_disp_subtitle),
-        onClose = { if (sub != null) sub = null else onClose() }, width = 1000.dp,
+        onClose = { if (sub != null) sub = null else onClose() },
     ) {
         when (sub) {
             "builtin" -> {
@@ -141,7 +142,7 @@ internal fun MuiGuideDisplayPanel(
                 Two({ m -> SwitchTile(stringResource(R.string.iptv_settings_favorites), null, settings.showFavoritesGroup, m, requester = first) { vm.updateSettings { it.copy(showFavoritesGroup = !it.showFavoritesGroup) } } },
                     { m -> SwitchTile(stringResource(R.string.mui_recents), null, settings.showRecentGroup, m) { vm.updateSettings { it.copy(showRecentGroup = !it.showRecentGroup) } } })
                 Two({ m -> SwitchTile(stringResource(R.string.mui_disp_all_channels), null, settings.showAllChannelsGroup, m) { vm.updateSettings { it.copy(showAllChannelsGroup = !it.showAllChannelsGroup) } } })
-                return@MuiSidePanel
+                return@MuiSettingsSheet
             }
             "parts" -> {
                 Heading(stringResource(R.string.mui_disp_parts))
@@ -152,7 +153,7 @@ internal fun MuiGuideDisplayPanel(
                 Two({ m -> part(m, GuideInfoPart.TITLE, stringResource(R.string.mui_disp_part_title)) }, { m -> part(m, GuideInfoPart.TIME, stringResource(R.string.mui_disp_part_time)) })
                 Two({ m -> part(m, GuideInfoPart.LEFT, stringResource(R.string.mui_disp_part_left)) }, { m -> part(m, GuideInfoPart.CATEGORY, stringResource(R.string.mui_disp_part_category)) })
                 Two({ m -> part(m, GuideInfoPart.PROGRESS, stringResource(R.string.mui_disp_part_progress)) }, { m -> part(m, GuideInfoPart.DESCRIPTION, stringResource(R.string.mui_disp_part_description)) })
-                return@MuiSidePanel
+                return@MuiSettingsSheet
             }
         }
         // ---- the three pages
