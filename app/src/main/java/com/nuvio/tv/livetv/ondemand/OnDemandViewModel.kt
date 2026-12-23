@@ -4,8 +4,10 @@ import com.nuvio.tv.core.util.withAppLocale
 import com.nuvio.tv.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.nuvio.tv.domain.model.WatchProgress
 import com.nuvio.tv.livetv.data.LiveTvPosterResolver
 import com.nuvio.tv.livetv.data.LiveTvPreferences
+import com.nuvio.tv.livetv.home.HomeLiveRow
 import com.nuvio.tv.livetv.model.LiveTvSettings
 import com.nuvio.tv.livetv.model.LiveUserState
 import com.nuvio.tv.livetv.parental.ParentalControls
@@ -16,6 +18,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -24,6 +27,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import com.nuvio.tv.livetv.data.setVodSorts
@@ -736,7 +740,13 @@ class OnDemandViewModel @Inject constructor(
     internal val homePublishVersion = java.util.concurrent.atomic.AtomicLong()
 
     /** One On Demand row added to Home: what it shows (see HomeLiveRow.source) and how many titles. */
-    data class HomeScreenRowSpec(val rowId: String, val source: String, val limit: Int, val name: String, val wide: Boolean = false)
+    data class HomeScreenRowSpec(val rowId: String, val source: String, val limit: Int, val name: String, val wide: Boolean = false) {
+        internal val isContinue get() = source == HomeLiveRow.VOD_CONTINUE
+    }
+    internal data class HomeContinueUpdate(
+        val pages: Map<HomeScreenRowSpec, List<VodItem>>,
+        val targets: Map<String, WatchProgress>
+    )
 
     @Volatile internal var homeRowSpecs: List<HomeScreenRowSpec> = emptyList()
     @Volatile internal var homeScreenRowsActive = false
@@ -745,6 +755,8 @@ class OnDemandViewModel @Inject constructor(
     internal val homeRowMoreJobs = HashMap<String, Job>()
     internal val homeRowKinds = ConcurrentHashMap<String, VodKind>()
     internal var homeRowsJob: Job? = null
+    internal var homeContinueJob: Job? = null
+    internal val homeScreenPublishMutex = Mutex()
     internal val _homeScreenRows = MutableStateFlow<Map<String, com.nuvio.tv.domain.model.CatalogRow>>(emptyMap())
     internal var homeScreenPosterPattern: String? = null
 
@@ -762,8 +774,9 @@ class OnDemandViewModel @Inject constructor(
     fun loadHomeScreenRows(specs: List<HomeScreenRowSpec>) {
         homeRowSpecs = specs
         homeRowsPending.clear()
-        homeRowsPending.addAll(specs.map { it.rowId })
+        homeRowsPending.addAll(specs.filterNot { it.isContinue }.map { it.rowId })
         readHomeScreenRows(specs)
+        watchHomeContinueRows()
     }
 
     /** Release optional Home detail ownership while its navigation entry is retained. */
@@ -771,6 +784,7 @@ class OnDemandViewModel @Inject constructor(
         homeScreenRowsActive = false
         ++homeRowsGeneration
         homeRowsJob?.cancel()
+        homeContinueJob?.cancel()
         homeRowMoreJobs.values.toList().forEach { it.cancel() }
         homeRowMoreJobs.clear()
         homeFocusJob?.cancel()
@@ -800,7 +814,7 @@ class OnDemandViewModel @Inject constructor(
     fun loadMoreHomeScreenRow(catalogId: String) {
         val rowId = catalogId.removePrefix("home:")
         val spec = homeRowSpecs.firstOrNull { it.rowId == rowId } ?: return
-        if (spec.limit != 0 || rowId in homeRowEnded || !homeRowLoading.add(rowId)) return
+        if (spec.isContinue || spec.limit != 0 || rowId in homeRowEnded || !homeRowLoading.add(rowId)) return
         val generation = homeRowsGeneration
         val revision = repository.version.value
         homeRowMoreJobs[rowId] = viewModelScope.launch {
@@ -824,7 +838,7 @@ class OnDemandViewModel @Inject constructor(
                     val (_, raw) = readHomeRow(spec, offset, HOME_PAGE, user, s, cats, excluded, s.vodMergeDuplicates)
                     offset += raw.size
                     if (raw.size < HOME_PAGE) ended = true
-                    more = dedupe(have, withoutRemovedFromHome(raw, user, spec))
+                    more = dedupe(have, withoutRemovedFromHome(raw, user))
                     if (more.isNotEmpty() || ended || ++pages >= 20) break
                 }
                 primePosters(more)
@@ -937,13 +951,8 @@ class OnDemandViewModel @Inject constructor(
     internal val trailerMisses = java.util.Collections.synchronizedSet(HashSet<String>())
     internal var trailerJob: kotlinx.coroutines.Job? = null
 
-    /** Changes when an On Demand title's saved place changes (Continue Watching On Demand refreshes). */
-    val continueChanges: kotlinx.coroutines.flow.Flow<Int> = watchProgressRepository.allProgress
-        .map { list -> list.filter { VodHomeIds.uidOf(it.contentId) != null }.map { it.contentId to it.lastWatched }.hashCode() }
-        .distinctUntilChanged()
-
     /** Where each started On Demand title was left (by item uid), for Continue Watching On Demand. */
-    internal val continueAt = ConcurrentHashMap<String, com.nuvio.tv.domain.model.WatchProgress>()
+    internal var continueAt: Map<String, WatchProgress> = emptyMap()
 
     /** The title behind a card (for opening it). */
     fun homeItem(metaId: String): VodItem? {

@@ -158,14 +158,14 @@ fun OnDemandViewModel.enrichSeeAll(uid: String) {
  * Posters and names for [queue], a few titles at a time (one at a time took half a minute
  * for a row), in order. The page is redrawn a few times a second while they come in.
  */
-internal suspend fun OnDemandViewModel.enrichAll(queue: List<VodItem>) {
-    if (refreshPictures(queue)) updateHomeRows()
+internal suspend fun OnDemandViewModel.enrichAll(queue: List<VodItem>, publish: suspend () -> Unit = { updateHomeRows() }) {
+    if (refreshPictures(queue)) publish()
     val dirty = java.util.concurrent.atomic.AtomicBoolean(false)
     kotlinx.coroutines.coroutineScope {
         val redraw = launch {
             while (true) {
                 kotlinx.coroutines.delay(400)
-                if (dirty.getAndSet(false)) updateHomeRows()
+                if (dirty.getAndSet(false)) publish()
             }
         }
         forEachVodWorker(queue, ENRICH_AT_ONCE) { item ->
@@ -186,17 +186,17 @@ internal suspend fun OnDemandViewModel.enrichAll(queue: List<VodItem>) {
         }
         redraw.cancel()
     }
-    if (dirty.get()) updateHomeRows()
+    if (dirty.get()) publish()
     // Titles whose lookups couldn't run (paused after your addons kept failing): once more
     // after the pause, then the provider's own picture is saved for the rest.
-    if (retryLater.getAndSet(false)) scheduleRetry(queue)
-    savePictures(queue)
+    if (retryLater.getAndSet(false)) scheduleRetry(queue, publish)
+    savePictures(queue, publish)
 }
-internal fun OnDemandViewModel.scheduleRetry(queue: List<VodItem>) {
+internal fun OnDemandViewModel.scheduleRetry(queue: List<VodItem>, publish: suspend () -> Unit) {
     if (retryJob?.isActive == true) return
     retryJob = viewModelScope.launch {
         kotlinx.coroutines.delay(RETRY_AFTER_MS)
-        enrichAll(queue.filter { it.uid !in homeTried })
+        enrichAll(queue.filter { it.uid !in homeTried }, publish)
     }
 }
 
@@ -235,7 +235,7 @@ internal suspend fun OnDemandViewModel.refreshPictures(queue: List<VodItem>): Bo
  * picture servers are slow and often tell apps not to keep a copy, so a card showed it once
  * and went grey when it was drawn again.
  */
-internal suspend fun OnDemandViewModel.savePictures(queue: List<VodItem>) {
+internal suspend fun OnDemandViewModel.savePictures(queue: List<VodItem>, publish: suspend () -> Unit = { updateHomeRows() }) {
     val need = queue.filter { posters[it.uid] == null && homeMatched[it.uid] == null && icons[it.uid] == null && !it.icon.isNullOrBlank() }
     if (need.isEmpty()) return
     val got = java.util.concurrent.atomic.AtomicInteger()
@@ -247,6 +247,6 @@ internal suspend fun OnDemandViewModel.savePictures(queue: List<VodItem>) {
             got.incrementAndGet()
         }
     }
-    if (got.get() > 0) updateHomeRows()
+    if (got.get() > 0) publish()
 }
 fun OnDemandViewModel.stopSeeAll() { seeAllJob?.cancel() }
