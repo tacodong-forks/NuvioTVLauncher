@@ -7,7 +7,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,9 +36,12 @@ fun setLauncherContent(activity: ComponentActivity, content: @Composable () -> U
     val hide = rememberOnlyOwnAccessibilityServices()
     // propagateMinConstraints: the content is measured exactly as it was at the root of the window.
     Box(if (hide) Modifier.clearAndSetSemantics {} else Modifier, propagateMinConstraints = true) {
-        content()
+        CompositionLocalProvider(LocalAccessibilityTreeHidden provides hide, content = content)
     }
 }
+
+/** True while nothing can read the screen ([setLauncherContent]): no need to lay out text off screen for a screen reader. */
+internal val LocalAccessibilityTreeHidden = compositionLocalOf { false }
 
 /** True while accessibility is on only for this app's own services, with no screen reader (touch exploration off). */
 @Composable
@@ -74,8 +79,16 @@ private fun rememberOnlyOwnAccessibilityServices(): Boolean {
 private fun onlyOwnServices(manager: AccessibilityManager?, pkg: String): Boolean = runCatching {
     if (manager == null || !manager.isEnabled || manager.isTouchExplorationEnabled) return@runCatching false
     val services = manager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
-    services.isNotEmpty() && services.all { it.resolveInfo?.serviceInfo?.packageName.let { p -> p != null && (p == pkg || p in KEY_ONLY_SERVICES) } }
+    services.isNotEmpty() && services.all { val s = it.resolveInfo?.serviceInfo; readsNothing(s?.packageName, s?.name, pkg) }
 }.getOrDefault(false)
+
+/**
+ * True for a service that never reads this app's screen: this app's own, the same Home-button override in another copy
+ * of the launcher (a test build beside the main one), or a known key-only one.
+ */
+internal fun readsNothing(servicePackage: String?, serviceClass: String?, ownPackage: String): Boolean =
+    servicePackage != null &&
+        (servicePackage == ownPackage || serviceClass == LauncherAccessibilityService::class.java.name || servicePackage in KEY_ONLY_SERVICES)
 
 /**
  * Other launchers' services that only handle keys and never read this app's screen, often left on by people who
