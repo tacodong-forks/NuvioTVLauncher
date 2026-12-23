@@ -267,6 +267,8 @@ to change a line, change the KDoc.
   - `computeSlotTops()`
   - `visibleSlotRangeFromTops()`
   - `tvReorderDisabledFocusBorder()`
+- `VisibleFocusIndices.kt`
+  - `rememberVisibleFocusIndices()`: Which items are on screen, for a row's focus restorer.
 - `WatchedMarker.kt`
   - `WatchedMarker()`
 - `PosterListPickerDialog.kt`
