@@ -496,7 +496,10 @@ internal suspend fun SportsRepository.restoreSavedGuideEvents() = withContext(Di
 /** The Sports page is open and nothing is playing: searches may use the full processor. */
 internal fun SportsRepository.pageOnly(): Boolean = viewers.value > 0 && !watching()
 /** Read the loaded guide for one event and immediately publish its playlist channels. */
-suspend fun SportsRepository.findChannelsForGame(event: SportsEvent): Int = withContext(Dispatchers.IO) {
+suspend fun SportsRepository.findChannelsForGame(event: SportsEvent): Int =
+    gameChannelSearches.searchManually(event.id) { readGameChannels(event) }
+
+private suspend fun SportsRepository.readGameChannels(event: SportsEvent): Int = withContext(Dispatchers.IO) {
     gameSearchLock.withLock {
         val job = coroutineContext
         val profile = prefs.currentProfile

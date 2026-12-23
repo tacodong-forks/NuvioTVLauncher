@@ -163,7 +163,7 @@ shared helpers: `docs/HELPERS.md`.
 
 ## tv/core/performance
 
-- `PerformanceMode.kt`: isSmallBox(), PerformanceMode, unlessPerformanceMode(), SlowFrameWatch
+- `PerformanceMode.kt`: isSmallBox(), isLightBox(), PerformanceMode, unlessPerformanceMode(), SlowFrameWatch
 
 ## tv/core/player
 
@@ -1118,6 +1118,7 @@ shared helpers: `docs/HELPERS.md`.
 
 ## app/src/test/java/com/nuvio/tv/livetv/data
 
+- `GuideMergedHitsTest.kt`: GuideMergedHitsTest
 - `LiveTvPrivatePlaylistsTest.kt`: LiveTvPrivatePlaylistsTest
 
 ## app/src/test/java/com/nuvio/tv/livetv/home

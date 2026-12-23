@@ -17,6 +17,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -75,10 +76,15 @@ class SportsRepository @Inject constructor(
     // In the app's cache (see SportsDiskCache); made again if "Clear cache" emptied it meanwhile.
     private val sportsDir = SportsDiskCache.directory(context.filesDir, context.cacheDir)
     internal val dir: File get() = sportsDir.apply { mkdirs() }
+    // Targeted searches use the shared caches and supply their own cancellation context.
+    internal val automaticMatchJob = ThreadLocal<kotlinx.coroutines.Job?>()
     // Keep the optional guide index and parity checks on the existing test-channel gate.
     internal val matcher = SportsMatcher(guideDb, sportsDir, sportsTable = com.nuvio.tv.BuildConfig.NUVIO_CHANNEL == "test",
         validateSportsTable = com.nuvio.tv.BuildConfig.NUVIO_CHANNEL == "test",
-        lowRam = PerformanceMode.lightBox, checkpoint = ::matchingCheckpoint)
+        lowRam = PerformanceMode.lightBox, checkpoint = {
+            automaticMatchJob.get()?.ensureActive()
+            matchingCheckpoint()
+        })
 
     internal fun matchingCheckpoint() {
         if (com.nuvio.tv.livetv.data.BackgroundWork.onDemandPlaying.value) throw SportsMatchDeferred()
@@ -400,6 +406,7 @@ class SportsRepository @Inject constructor(
     val suggestNuvioSports: StateFlow<Boolean> = _suggestNuvioSports.asStateFlow()
     internal val addonJobs = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.Job>()
 
+    internal val gameChannelSearches = SportsGameChannelSearches()
     internal val findJobs = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.Job>()
 
     internal val vodAt = java.util.concurrent.ConcurrentHashMap<String, Long>()

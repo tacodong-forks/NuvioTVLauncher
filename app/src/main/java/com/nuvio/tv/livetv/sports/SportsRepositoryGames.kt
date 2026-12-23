@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.asContextElement
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -62,16 +64,26 @@ fun SportsRepository.findChannelsNow(ev: SportsEvent) {
     if (ev.state == GameState.POST || !ev.hasTime) return
     if (ev.startMs > System.currentTimeMillis() + SportsMatcher.AHEAD_MS) return
     if (!_matches.value[ev.id].isNullOrEmpty()) return
-    if (findJobs[ev.id]?.isActive == true) return
-    findJobs[ev.id] = scope.launch {
+    if (findJobs.containsKey(ev.id)) return
+    val pending = scope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
         var round = 0
         while (kotlinx.coroutines.currentCoroutineContext().isActive) {
-            if (findOnce(ev) || ++round >= 10 || viewers.value == 0) break
+            if (!_matches.value[ev.id].isNullOrEmpty()) break
+            // Cancelling this attempt for Find Channels leaves the normal retry timer intact.
+            val found = gameChannelSearches.searchAutomatically(ev.id) { findOnce(ev) }
+            if (found || ++round >= 10 || viewers.value == 0) break
             delay(60_000L)
         }
     }
+    if (findJobs.putIfAbsent(ev.id, pending) != null) {
+        pending.cancel()
+        return
+    }
+    pending.invokeOnCompletion { findJobs.remove(ev.id, pending) }
+    pending.start()
 }
 internal suspend fun SportsRepository.findOnce(ev: SportsEvent): Boolean = withContext(Dispatchers.Default) {
+    val scanContext = coroutineContext
     matchingCheckpoint()
     val live = prefs.settings.first()
     val user = prefs.userState.first()
@@ -82,12 +94,15 @@ internal suspend fun SportsRepository.findOnce(ev: SportsEvent): Boolean = withC
         val now = System.currentTimeMillis()
         val picks = SportsPickedChannels.resolve(settings.value, channelStore.allDisplayChannels.value)
         val current = events.value.firstOrNull { it.id == ev.id } ?: ev
-        val result = sportsCatching {
-            matcher.match(SportsMatcher.Input(
-                events = listOf(current), channels = channels, quality = user.channelQuality,
-                shiftMs = live.epgOffsetMinutes * MINUTE, settings = picks, now = now, cacheSlots = false
-            ))
-        }.getOrNull() ?: return@withContext false
+        val result = withContext(automaticMatchJob.asContextElement(scanContext[kotlinx.coroutines.Job])) {
+            sportsCatching {
+                matcher.match(SportsMatcher.Input(
+                    events = listOf(current), channels = channels, quality = user.channelQuality,
+                    shiftMs = live.epgOffsetMinutes * MINUTE, settings = picks, now = now, cacheSlots = false
+                ))
+            }.getOrNull()
+        } ?: return@withContext false
+        scanContext.ensureActive()
         matchingCheckpoint()
         val found = result.matches[ev.id].orEmpty()
         val took = System.currentTimeMillis() - now
