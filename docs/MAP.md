@@ -1773,6 +1773,7 @@ shared helpers: `docs/HELPERS.md`.
 - `SmoothPlaybackWatchTest.kt`: SmoothPlaybackWatchTest
 - `SourceSpeedTestTest.kt`: SourceSpeedTestTest
 - `StandbyReleaseTest.kt`: StandbyReleaseTest
+- `SubtitleChoiceAcrossRebuildTest.kt`: SubtitleChoiceAcrossRebuildTest
 - `VideoZoomPolicyTest.kt`: VideoZoomPolicyTest
 - `VpnPassThroughRule.kt`: VpnPassThroughRule
 

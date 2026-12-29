@@ -29,6 +29,7 @@ class SubtitleChoiceAcrossRebuildTest {
         every { controller._exoPlayer } returns null
         every { controller.exoPlayerView } returns null
         every { controller.exoSubtitleViewRef } returns null
+        every { controller.secondSubtitleViewRef } returns null
         every { controller.currentInternalPlayerEngine } returns InternalPlayerEngine.EXOPLAYER
         every { controller.pendingEngineSwitchTrackPreference } returns null
         every { controller.persistedTrackPreference } answers { persisted }
