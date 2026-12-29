@@ -1525,6 +1525,10 @@ shared helpers: `docs/HELPERS.md`.
 
 - `ServerExternalPlaybackTest.kt`: ServerExternalPlaybackTest
 
+## app/src/test/java/com/nuvio/tv/data/trailer
+
+- `YoutubeRangeParameterTest.kt`: YoutubeRangeParameterTest
+
 ## app/src/test/java/com/nuvio/tv/domain/model
 
 - `AmbientArtworkSourceTest.kt`: AmbientArtworkSourceTest
