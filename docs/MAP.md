@@ -27,6 +27,10 @@ shared helpers: `docs/HELPERS.md`.
 - `LocalAdbSetupFactory.kt`: LocalAdbSetupFactory
 - `LoopbackAdbSetup.kt`: LoopbackAdbSetup
 
+## full/tv/core/plugin/cloudstream
+
+- `ExtensionThreads.kt`: onExtensionThreads()
+
 ## full/tv/updater
 
 - `UpdateInstallRoute.kt`: UpdateInstallRoute, updateInstallRoute()
@@ -237,6 +241,7 @@ shared helpers: `docs/HELPERS.md`.
 - `PhonePairingSession.kt`: PhonePairingSession, friendlyError()
 - `PhoneSetupExtras.kt`: PhoneSetupHost, PhoneSignInBridge, PhoneSetupChecks
 - `PreviousChannelButton.kt`: PreviousChannelButton
+- `StandbyRestart.kt`: StandbyRestart, StandbyRestartReceiver
 - `StartPageReturn.kt`: StartPageReturn
 - `StartupTiming.kt`: StartupTiming
 - `StockLauncherSwitch.kt`: StockLauncherSwitch
@@ -253,6 +258,7 @@ shared helpers: `docs/HELPERS.md`.
 ## tv/core/network
 
 - `LineSpeedTest.kt`: LineSpeedTest
+- `SharedHttp.kt`: SharedHttp
 
 ## tv/core/notification
 
@@ -264,6 +270,7 @@ shared helpers: `docs/HELPERS.md`.
 
 ## tv/core/player
 
+- `AudioTranscodingPolicy.kt`: AudioTranscodingPlan, AudioTranscodingPolicy
 - `BorrowedSound.kt`: PreviewAudioAttributes, rememberBorrowedSound()
 - `DeviceMatchScore.kt`: DeviceMatchScore
 - `DiscoverMixSession.kt`: DiscoverMixReturn, DiscoverMixUpNext, DiscoverMixSession
@@ -310,6 +317,10 @@ shared helpers: `docs/HELPERS.md`.
 
 - `RatingLimit.kt`: RatingLimit, ratingRank(), usFilmCertification(), RatingLimitEntryPoint, ratingLimitGate(), ratingLimitGateOrNull(), ratingTitleKey()
 - `RatingLimitGate.kt`: TitleRating, RatingLimitGate
+
+## tv/core/runtime
+
+- `BackgroundJobs.kt`: JobNeed, BackgroundJobs, JobTurns
 
 ## tv/core/server
 
@@ -430,6 +441,7 @@ shared helpers: `docs/HELPERS.md`.
 - `SidebarPageMenu.kt`: SidebarPageMenuRequest, SidebarPageMenu(), sportsOffNote(), sidebarCarried(), SidebarCarriedFocus()
 - `TvArrivingVideo.kt`: TvArrivingVideo(), ArrivingPicture()
 - `TvLinkEffect.kt`: TvLinkEffect(), openAsked()
+- `TvLinkQuestion.kt`: TvLinkQuestionHost(), TvLinkQuestion(), TvLinkQuestionOverVideo(), TvLinkQuestionKeys
 
 ## tv/livetv/calendar
 
@@ -472,6 +484,7 @@ shared helpers: `docs/HELPERS.md`.
 - `LiveTvRepositoryProviders.kt`: ensureCurrentStalker(), decodeStalkerEntry(), downloadStalker(), downloadStalkerGuide(), downloadXtream(), xtreamExtension(), downloadAddonGuide(), addonListMoved(), downloadAddonList(), writeXtreamPlaylist(), +12
 - `LiveTvRepositoryRefresh.kt`: refreshInternal(), waitForUpdateWindow(), sweepLeftoverFiles(), sweepStrayTempFiles(), refreshBody(), finishGuideRefresh(), rebuildLocked(), awaitMovieForStartupRead(), setStatus(), statusText(), +9
 - `LiveTvRepositorySources.kt`: addPlaylist(), addGuideForNewPlaylist(), setPlaylistGuide(), addAddonList(), updatePlaylistNow(), setGuideNameMatch(), addXtream(), addStalker(), setXtreamLineup(), updatePlaylist(), +19
+- `PagesInUse.kt`: sportsOn, chosen, sportsStillNeeded, sportsInUse, staysOnHome(), neededForWhatIsSet(), inUse(), followPageSwitch()
 
 ## tv/livetv/home
 
@@ -531,6 +544,7 @@ shared helpers: `docs/HELPERS.md`.
 - `OnDemandImportState.kt`: explains(), OnDemandImportState()
 - `OnDemandRepositoryLookup.kt`: VodTitleIds, tmdbIdFor(), FoundCopies, findCopies(), rememberCopy(), copiesOf(), forgetCopy(), notePlayed(), resumeItem()
 - `OnDemandResume.kt`: OnDemandResume, rememberOnDemandResume()
+- `OnDemandTopBar.kt`: OnDemandTopLineHeight, OnDemandTopBar(), OnDemandUnderTopBar(), KindTab()
 - `OnDemandViewModelBrowse.kt`: selectKind(), select(), searchEverywhere(), search(), loadMore(), refreshNow(), refreshGenres(), toggleGenres(), setSort(), isLocked(), +10
 - `OnDemandViewModelHomeActions.kt`: optionsForItem(), requestTrailer(), stopTrailers(), continueWatching(), withoutRemovedFromHome(), removeFromHome(), continueTarget(), resetGroups(), loadItems()
 - `OnDemandViewModelHomeCache.kt`: excluded(), discardHomeCard(), rememberHomeMatch(), forgetHomeMatch(), homeMatchId(), markHomeChanged(), setHomeItems(), appendHomeItems(), homeWorkingRowKeys(), homeWorkingItems(), +10
@@ -562,6 +576,7 @@ shared helpers: `docs/HELPERS.md`.
 - `LiveTvPlaybackTune.kt`: frameRateDiagnostics(), resetFrameRate(), playAddon(), playResolved(), checkCatchupClock(), streamWallMs(), archiveOffsetMs(), seekArchiveTo(), describe()
 - `LiveVideoZoomViewModel.kt`: LiveVideoZoomViewModel
 - `LiveWatching.kt`: LiveWatching
+- `ReplaySpeed.kt`: applyReplaySpeed()
 - `TsAheadWindow.kt`: TsAheadWindow
 
 ## tv/livetv/record
@@ -668,6 +683,7 @@ shared helpers: `docs/HELPERS.md`.
 
 - `BackdropFaces.kt`: BackdropFace, findBackdropFaces(), withFaces(), wellInside()
 - `BackdropFocus.kt`: BackdropFocusProfile, SampledPixels, downsampleArgb(), BackdropFocusSampleWidth, analyzeBackdropFocus(), BackdropFocusCache, BackdropFocusState, rememberBackdropFocusState(), focusedAlignment(), revealAlpha
+- `BoxRemote.kt`: BoxKey, BoxPairing, BoxRemote, Proto
 - `MobileBackRow.kt`: LocalPhoneNav, MobileInnerPages, LocalMobileInnerPages, MobileInnerPage(), LocalBackInTopLine, BACK_IN_LINE, MobileFillsPage(), routesWithoutBackRow, needsBackButton(), pillShowsOn(), +3
 - `MobileBarRoom.kt`: MOBILE_BACK_ROW, baseOf(), hasBottomBar(), MobileBarRoom, LocalMobileBarRoom, mobilePage()
 - `MobileCameras.kt`: MobileCameras, MobileCamerasHost(), MobileCamerasDialog(), mobileSwipeAcross()
@@ -729,6 +745,7 @@ shared helpers: `docs/HELPERS.md`.
 - `MobileTvRemote.kt`: PhoneTvPages, rememberTvNearby(), MobileSleepingTvRow(), rememberTvConnected(), rememberTvParty(), PhoneTvLinkEffect(), HomeTopBarTvButton(), rememberNewTv(), MobileTvFoundCard(), TvFoundCard(), +7
 - `MobileTvSearch.kt`: TvSearchButton(), TvSearchPage()
 - `MobileWelcome.kt`: MobileWelcome(), MobilePromoPage(), WideTouchButton()
+- `PhoneBoxLink.kt`: BoxControl, PhoneBoxLink
 - `PhoneEdge.kt`: PHONE_EDGE, phoneEdge(), unscaled()
 - `PhoneOwnMenu.kt`: OwnMenu, PhoneOwnMenu
 - `PhonePicture.kt`: isPhoneStore(), withoutTvPicture(), rememberLivePictureInPicture(), goneWhile()
@@ -863,6 +880,8 @@ shared helpers: `docs/HELPERS.md`.
 
 ## tv/ui/screens/discover
 
+- `ClassicDiscoverScreen.kt`: ClassicDiscoverActions, ClassicDiscoverScreen(), ClassicDiscoverContent()
+- `ClassicDiscoverViewModel.kt`: ClassicCatalog, ClassicDiscoverState, classicCatalogs(), ClassicDiscoverViewModel
 - `DiscoverAddToMix.kt`: DiscoverAddToMixViewModel, discoverMixPreview(), HideDialogWindowWhile(), DiscoverAddToMixLine(), DiscoverAddToMixDialog(), DiscoverMixNameDialog()
 - `DiscoverCountryPage.kt`: DiscoverCountryState, DiscoverCountryViewModel, discoverCountryName(), discoverCountryRowName(), discoverCountryWhy(), DiscoverCountryTabs(), discoverCountryTabKey(), DiscoverCountryTiles(), DiscoverCountryFirstFocus()
 - `DiscoverHero.kt`: LOGO_TALL, LOGO_SMALL, DiscoverHeroBlock(), DiscoverHeroActions(), DiscoverCircleIcon(), DiscoverArtLabel(), DISCOVER_FOCUS_PLAY, HERO_KIND, HERO_REASON, HERO_OVERVIEW, +5
@@ -872,6 +891,7 @@ shared helpers: `docs/HELPERS.md`.
 - `DiscoverMixScreen.kt`: DiscoverMixScreen()
 - `DiscoverMixViewModel.kt`: comingWithout(), mixQueueTiles(), DiscoverMixUiState, DiscoverMixViewModel
 - `DiscoverNavViewModel.kt`: DiscoverNavViewModel
+- `DiscoverOn.kt`: DiscoverStoreEntryPoint, discoverStoreOrNull(), rememberDiscoverOn(), rememberDiscoverPersonalized()
 - `DiscoverPageParts.kt`: DISCOVER_BACKDROP_WIDTH, DISCOVER_TILE_IMAGE_WIDTH, DiscoverBackdrop(), DiscoverWord(), discoverCentredStyle(), discoverCardColors(), discoverCardBorder(), DiscoverCircle(), CIRCLE, DiscoverTabItem, +6
 - `DiscoverPickerScreen.kt`: DiscoverPickerScreen()
 - `DiscoverPickerViewModel.kt`: DiscoverPickerTile, DiscoverPickerState, DiscoverPickerViewModel
@@ -972,6 +992,7 @@ shared helpers: `docs/HELPERS.md`.
 - `BluetoothAudioTrackBufferSizing.kt`: BluetoothAudioTrackBufferSizing
 - `ConnectionStats.kt`: ConnectionStats
 - `DeadLinkOverlay.kt`: DeadLinkOverlay()
+- `Eac3TranscodingSupport.kt`: Eac3TranscodingSupport
 - `LosslessAudioTrackDefault.kt`: LosslessAudioTrackDefault, applyLosslessAudioDefaultIfUnset()
 - `MpvWideFrameDirectFix.kt`: MpvWideFrameDirectFix
 - `NuTubeAudioTrackDefault.kt`: NuTubeAudioTrackDefault, applyNuTubeAudioPreferenceIfUnset()
@@ -981,6 +1002,7 @@ shared helpers: `docs/HELPERS.md`.
 - `ParallelRangeInFlight.kt`: materialisePendingContinuation(), releaseInFlightBuffer(), escalateReaderBlockedChunk(), awaitServeFromInFlight()
 - `ParallelRangeReads.kt`: readIntoChunk(), parseContentRangeTotal(), readBootstrapChunk(), acquireBuffer(), releaseBuffer(), resetLocalReadState()
 - `PassthroughWaterLevelPacer.kt`: PassthroughWaterLevelPacer
+- `PlaybackSpeeds.kt`: PLAYBACK_SPEEDS, playbackSpeedLabel()
 - `PlayerControlsOverlay.kt`: OverVideoShadow, PlayerControlsOverlay()
 - `PlayerDialogs.kt`: LoadingIssueReportAction(), ErrorOverlay(), PlayerOverlayButton(), SpeedSelectionDialog(), DiscTitlesDialog(), DialogButton(), partyNoticeText()
 - `PlayerDiscoverAsk.kt`: rememberDiscoverAskOffer()
@@ -1011,6 +1033,7 @@ shared helpers: `docs/HELPERS.md`.
 - `PlayerRuntimeControllerScrobbleEvents.kt`: refreshScrobbleItem(), buildScrobbleItem(), emitAddonPlayerEvent(), emitScrobbleStart(), emitScrobbleStartAboveCompletionBar(), emitScrobbleStop(), emitScrobblePause(), emitCompletionScrobbleStop(), emitStopScrobbleForCurrentProgress(), emitBackgroundStopScrobble(), +5
 - `PlayerRuntimeControllerSmoothCheck.kt`: SmoothCheckState, pickedUpAgain(), startSmoothCheck(), isConnected(), trySwitchAfterBreakdown()
 - `PlayerRuntimeControllerSourcePanel.kt`: scheduleSourceBadgeApplication(), scheduleEpisodeBadgeApplication(), sourceBadgeMergeKey(), showSourcesPanel(), buildSourceRequestKey(), SourceStreamsRequest, currentSourceStreamsRequest(), loadSourceStreams(), dismissSourcesPanel(), filterSourceStreamsByAddon(), +5
+- `PlayerRuntimeControllerSpeed.kt`: loadRememberedSpeed(), rememberSpeed(), normalSpeedForLive()
 - `PlayerRuntimeControllerStartupTracks.kt`: resolvePreferredAudioLanguages(), resolveDeviceAudioLanguages(), prepareStartupSubtitles(), resetAddonSubtitleStateForNewStream(), prepareStreamStartSubtitles(), applyStartupSubtitlePreparation(), buildStartupSubtitleConfigurations(), resetLoadingOverlayForNewStream()
 - `PlayerRuntimeControllerStreamInfo.kt`: buildStreamInfoData(), formatTorrentSpeed()
 - `PlayerRuntimeControllerSubtitleAutoSelect.kt`: tryAutoSelectPreferredSubtitleFromAvailableTracks(), applySubtitlePreferences()
@@ -1078,6 +1101,7 @@ shared helpers: `docs/HELPERS.md`.
 - `IecOutputStallWatch.kt`: IecOutputStallWatch
 - `IecPassthroughAudioSink.kt`: IecPassthroughAudioSink, OffRateStep, offRateNextStep(), iecKeepAliveFor(), IecSteadyPlan, iecSteadyPlan(), iecSteadyGuard(), iecSteadyFromStart(), isAmlogicBox()
 - `IecPlaybackHeadTracker.kt`: IecPlaybackHeadTracker, IecFlushedHeadGuard
+- `IecReceiverFormats.kt`: IecReceiverFormats, IecReceiverReader
 - `IecStallMargin.kt`: IecStallMargin
 - `IecSteadyHeadClock.kt`: IecSteadyHeadClock
 - `IecTrackRelease.kt`: IecTrackRelease
@@ -1418,6 +1442,7 @@ shared helpers: `docs/HELPERS.md`.
 - `LauncherSetupCommandsTest.kt`: LauncherSetupCommandsTest, AppOrderTest, AppCustomisationTest
 - `LauncherSetupTest.kt`: LauncherSetupTest
 - `PreviousChannelButtonTest.kt`: PreviousChannelButtonTest
+- `StandbyRestartTest.kt`: StandbyRestartTest
 - `StockLauncherSwitchTest.kt`: StockLauncherSwitchTest
 
 ## app/src/test/java/com/nuvio/tv/core/media
@@ -1428,12 +1453,17 @@ shared helpers: `docs/HELPERS.md`.
 - `NowPlayingOpenTest.kt`: NowPlayingOpenTest
 - `SleepTimerTest.kt`: SleepTimerTest
 
+## app/src/test/java/com/nuvio/tv/core/network
+
+- `SharedHttpTest.kt`: SharedHttpTest
+
 ## app/src/test/java/com/nuvio/tv/core/performance
 
 - `PerformanceModeTest.kt`: PerformanceModeTest
 
 ## app/src/test/java/com/nuvio/tv/core/player
 
+- `AudioTranscodingPolicyTest.kt`: AudioTranscodingPolicyTest
 - `DiscoverMixSessionTest.kt`: DiscoverMixSessionTest
 - `EarlyAutoPlayTest.kt`: EarlyAutoPlayTest
 - `EarlyHlsTest.kt`: EarlyHlsTest
@@ -1448,6 +1478,10 @@ shared helpers: `docs/HELPERS.md`.
 ## app/src/test/java/com/nuvio/tv/core/player/dvmkv
 
 - `MatroskaDolbyAtmosDetectionTest.kt`: MatroskaDolbyAtmosDetectionTest
+
+## app/src/test/java/com/nuvio/tv/core/runtime
+
+- `BackgroundJobsTest.kt`: BackgroundJobsTest
 
 ## app/src/test/java/com/nuvio/tv/core/server
 
@@ -1480,6 +1514,7 @@ shared helpers: `docs/HELPERS.md`.
 - `DiscoverStoreGenreRowsTest.kt`: DiscoverStoreGenreRowsTest
 - `DiscoverStoreSyncTest.kt`: DiscoverStoreSyncTest
 - `PhoneLastProfileTest.kt`: PhoneLastProfileTest
+- `PlayerSettingsAudioTranscodingMigrationTest.kt`: PlayerSettingsAudioTranscodingMigrationTest
 - `SecondSubtitleStyleTest.kt`: SecondSubtitleStyleTest
 
 ## app/src/test/java/com/nuvio/tv/data/mapper
@@ -1507,6 +1542,7 @@ shared helpers: `docs/HELPERS.md`.
 
 - `ManifestComponentNamesTest.kt`: ManifestComponentNamesTest
 - `NowPlayingControlsTest.kt`: NowPlayingControlsTest
+- `OnePlayerTest.kt`: OnePlayerTest
 - `PipFrameTest.kt`: PipFrameTest
 - `PipWindowTest.kt`: PipWindowTest
 - `PlayerWindowTest.kt`: PlayerWindowTest
@@ -1524,6 +1560,7 @@ shared helpers: `docs/HELPERS.md`.
 ## app/src/test/java/com/nuvio/tv/livetv/data
 
 - `LiveTvPrivatePlaylistsTest.kt`: LiveTvPrivatePlaylistsTest
+- `PagesInUseTest.kt`: PagesInUseTest
 - `ShowOrFilmTest.kt`: ShowOrFilmTest
 
 ## app/src/test/java/com/nuvio/tv/livetv/home
@@ -1562,8 +1599,12 @@ shared helpers: `docs/HELPERS.md`.
 ## app/src/test/java/com/nuvio/tv/livetv/ondemand
 
 - `MuiTidyCardsTest.kt`: MuiTidyCardsTest
+- `OnDemandEpisodeListTest.kt`: OnDemandEpisodeListTest
+- `OnDemandFailedImportTest.kt`: OnDemandFailedImportTest
 - `OnDemandFingerScrollTest.kt`: OnDemandFingerScrollTest
 - `OnDemandFirstTest.kt`: OnDemandFirstTest
+- `OnDemandGroupNameTest.kt`: OnDemandGroupNameTest
+- `OnDemandLanguageSweepTest.kt`: OnDemandLanguageSweepTest
 - `OnDemandSourceMatchTest.kt`: OnDemandSourceMatchTest
 - `OnDemandVisibilityTest.kt`: OnDemandVisibilityTest
 - `VodTitleKeysTest.kt`: VodTitleKeysTest
@@ -1575,6 +1616,7 @@ shared helpers: `docs/HELPERS.md`.
 - `LiveTvPlaylistAnswerTest.kt`: LiveTvPlaylistAnswerTest
 - `LiveVideoZoomViewModelTest.kt`: LiveVideoZoomViewModelTest
 - `PlaylistAnswerStartTest.kt`: PlaylistAnswerStartTest
+- `ReplaySpeedTest.kt`: ReplaySpeedTest
 
 ## app/src/test/java/com/nuvio/tv/livetv/record
 
@@ -1593,6 +1635,7 @@ shared helpers: `docs/HELPERS.md`.
 
 - `DiscoverSyncTest.kt`: DiscoverSyncTest
 - `DriveSetupFileTest.kt`: DriveSetupFileTest
+- `KeyPlacesTest.kt`: KeyPlacesTest
 - `LauncherDeviceBackupTest.kt`: LauncherDeviceBackupTest
 - `LauncherSettingsSyncTest.kt`: LauncherSettingsSyncTest
 - `MusicHomeRowsSyncTest.kt`: MusicHomeRowsSyncTest
@@ -1613,6 +1656,7 @@ shared helpers: `docs/HELPERS.md`.
 - `GuidePhoneGroupSwipeTest.kt`: GuidePhoneGroupSwipeTest
 - `HomeCardSizeTest.kt`: HomeCardSizeTest
 - `PlainErrorTest.kt`: PlainErrorTest
+- `SpeedMenusTest.kt`: SpeedMenusTest
 
 ## app/src/test/java/com/nuvio/tv/mediaextras
 
@@ -1622,6 +1666,7 @@ shared helpers: `docs/HELPERS.md`.
 
 - `BackdropFacesTest.kt`: BackdropFacesTest
 - `BackdropFocusTest.kt`: BackdropFocusTest
+- `BoxRemoteTest.kt`: BoxRemoteTest
 - `MenuPillRoomTest.kt`: MenuPillRoomTest
 - `MobileBottomBarTest.kt`: MobileBottomBarTest
 - `MobileDetailHeroTest.kt`: MobileDetailHeroTest
@@ -1653,8 +1698,10 @@ shared helpers: `docs/HELPERS.md`.
 - `PhoneSettingsPagesTest.kt`: PhoneSettingsPagesTest
 - `PhoneTurnTest.kt`: PhoneTurnTest
 - `PipDragTest.kt`: PipDragTest
+- `PipSidewaysTest.kt`: PipSidewaysTest
 - `PlayOnTvTest.kt`: PlayOnTvTest
 - `RowDragTest.kt`: RowDragTest
+- `SignInPageTest.kt`: SignInPageTest
 - `SmallRoundButtonsTest.kt`: SmallRoundButtonsTest
 - `TabletSizesTest.kt`: TabletSizesTest
 - `TabletTouchTest.kt`: TabletTouchTest
@@ -1701,6 +1748,8 @@ shared helpers: `docs/HELPERS.md`.
 ## app/src/test/java/com/nuvio/tv/ui/pages
 
 - `EveryScreenTest.kt`: EpisodesOnEveryScreenTest, SearchTabsOnEveryScreenTest, SportsBarOnEveryScreenTest, PageTopOnEveryScreenTest, MessageOnEveryScreenTest, MenuOnEveryScreenTest, DialogOnEveryScreenTest
+- `ManageVodGroupsPanelTest.kt`: ManageVodGroupsPanelTest
+- `OnDemandTopBarTest.kt`: OnDemandTopBarOnEveryScreenTest
 - `PageEdgesTest.kt`: PageEdgesTest
 
 ## app/src/test/java/com/nuvio/tv/ui/screens/account
@@ -1729,6 +1778,8 @@ shared helpers: `docs/HELPERS.md`.
 
 ## app/src/test/java/com/nuvio/tv/ui/screens/discover
 
+- `ClassicDiscoverScreenTest.kt`: ClassicDiscoverScreenTest, ClassicDiscoverRemoteTest
+- `ClassicDiscoverViewModelTest.kt`: ClassicDiscoverViewModelTest
 - `DiscoverKidsLeftoversTest.kt`: DiscoverKidsLeftoversTest
 - `DiscoverKidsMoodsTest.kt`: DiscoverKidsMoodsTest
 - `DiscoverMixOwnTest.kt`: DiscoverMixOwnTest
@@ -1749,6 +1800,7 @@ shared helpers: `docs/HELPERS.md`.
 ## app/src/test/java/com/nuvio/tv/ui/screens/home
 
 - `ContinueWatchingPinTest.kt`: ContinueWatchingPinTest
+- `ExpandPosterTest.kt`: ExpandPosterTest
 - `GearPanelLayoutTest.kt`: LayoutTestApp, GearPanelLayoutTest
 - `HeroCentredRowTest.kt`: HeroCentredRowTest
 - `HeroDiscoverLineTest.kt`: HeroDiscoverLineTest
@@ -1781,7 +1833,10 @@ shared helpers: `docs/HELPERS.md`.
 - `PlayerPanelsThemeTest.kt`: PlayerPanelsThemeTest
 - `PlayerWatchQueueTest.kt`: PlayerWatchQueueTest
 - `QuickFailoverTest.kt`: QuickFailoverTest
+- `RememberedSpeedTest.kt`: RememberedSpeedTest
 - `SavedAudioTrackFormatTest.kt`: SavedAudioTrackFormatTest
+- `SecondSubtitleAutoTest.kt`: SecondSubtitleAutoTest
+- `SecondSubtitlePlacementTest.kt`: SecondSubtitlePlacementTest
 - `SmoothPlaybackWatchTest.kt`: SmoothPlaybackWatchTest
 - `SourceSpeedTestTest.kt`: SourceSpeedTestTest
 - `StandbyReleaseTest.kt`: StandbyReleaseTest
@@ -1796,6 +1851,7 @@ shared helpers: `docs/HELPERS.md`.
 ## app/src/test/java/com/nuvio/tv/ui/screens/player/iec
 
 - `Iec61937PackerTest.kt`: Iec61937PackerTest
+- `IecReceiverFormatsTest.kt`: IecReceiverFormatsTest
 - `IecTrackReleaseTest.kt`: IecTrackReleaseTest
 - `TrueHdMatPackerTest.kt`: TrueHdMatPackerTest
 
@@ -1806,6 +1862,7 @@ shared helpers: `docs/HELPERS.md`.
 ## app/src/test/java/com/nuvio/tv/ui/screens/settings
 
 - `HomeRowDialogsLayoutTest.kt`: HomeRowDialogsLayoutTest
+- `LayoutHeldBackTest.kt`: LayoutHeldBackTest
 - `LongButtonNamesTest.kt`: LongButtonNamesTest
 - `SettingsScreenHarness.kt`: SettingsTestApp, SettingsScreenHarness
 - `SettingsScreenTest.kt`: SettingsScreenTest
@@ -1822,6 +1879,7 @@ shared helpers: `docs/HELPERS.md`.
 - `PhoneSetupWelcomeTest.kt`: PhoneSetupWelcomeTest
 - `SetupPageTest.kt`: SetupPageTest
 - `SetupPhoneAccountsTest.kt`: SetupPhoneAccountsTest
+- `SetupSyncPageTest.kt`: SetupSyncPageTest
 
 ## app/src/test/java/com/nuvio/tv/ui/screens/stream
 
@@ -1901,6 +1959,14 @@ shared helpers: `docs/HELPERS.md`.
 ## app/src/testFull/java/com/nuvio/tv/core/launcher
 
 - `LoopbackAdbSetupTest.kt`: LoopbackAdbSetupTest
+
+## app/src/testFull/java/com/nuvio/tv/core/plugin/cloudstream
+
+- `ExtensionThreadsTest.kt`: ExtensionThreadsTest
+
+## app/src/testFull/java/com/nuvio/tv/updater
+
+- `UpdateCheckIntervalTest.kt`: UpdateCheckIntervalTest
 
 ## app/src/testFull/java/com/nuvio/tv/updater/ui
 
@@ -2230,7 +2296,6 @@ shared helpers: `docs/HELPERS.md`.
 
 ## full/tv/core/plugin/cloudstream
 
-- `ExtensionThreads.kt`: onExtensionThreads()
 - `ExternalExtensionLoader.kt`: ExternalExtensionLoader
 - `ExternalExtensionRunner.kt`: ExternalExtensionRunner
 - `ExternalExtractorRegistry.kt`: ExternalExtractorRegistry
@@ -2380,10 +2445,6 @@ shared helpers: `docs/HELPERS.md`.
 - `RememberImageRevalidationKey.kt`: rememberImageRevalidationKey()
 - `StaleWhileRevalidateCacheStrategy.kt`: StaleWhileRevalidateCacheStrategy, BoundedArtworkRevalidation, cachedResponseCanRevalidate(), StaleRevalidationResult, classifyRevalidationResponse()
 
-## tv/core/launcher
-
-- `StandbyRestart.kt`: StandbyRestart, StandbyRestartReceiver
-
 ## tv/core/logging
 
 - `LogDiagnostics.kt`: rawForLog(), urlForLog(), bodySnippetForLog(), diagnosticSummary()
@@ -2400,7 +2461,6 @@ shared helpers: `docs/HELPERS.md`.
 - `RealtimeSocketFactory.kt`: RealtimeSocketFactory
 - `RealtimeUrl.kt`: realtimeUrl()
 - `SafeApiCall.kt`: safeApiCall()
-- `SharedHttp.kt`: SharedHttp
 - `SourceNetworkRecovery.kt`: SourceNetworkRecovery, SourceNetworkRecoveryState
 - `StreamSpeedTester.kt`: StreamSpeedTester
 
@@ -2418,7 +2478,6 @@ shared helpers: `docs/HELPERS.md`.
 ## tv/core/player
 
 - `AdaptiveVodBufferLimit.kt`: AdaptiveVodBufferLimit
-- `AudioTranscodingPolicy.kt`: AudioTranscodingPlan, AudioTranscodingPolicy
 - `Av1Hdr10PlusStripper.java`
 - `BackgroundTrailerController.kt`: BackgroundTrailerRequest, BackgroundTrailerTransfer, BackgroundTrailerController, LocalBackgroundTrailerController
 - `BitrateAwareLoadControl.kt`: BitrateAwareLoadControl
@@ -2517,7 +2576,6 @@ shared helpers: `docs/HELPERS.md`.
 ## tv/core/runtime
 
 - `AppRestarter.kt`: AppRestarter
-- `BackgroundJobs.kt`: JobNeed, BackgroundJobs, JobTurns
 
 ## tv/core/server
 
@@ -3091,7 +3149,6 @@ shared helpers: `docs/HELPERS.md`.
 
 - `AppIconActivities.kt`: AppIconDefault, AppIconArcticBlue, AppIconEmerald, AppIconRoseGold, AppIconCopper, AppIconGraphite
 - `AppIconManager.kt`: AppIconSettingsState, AppIconManager
-- `TvLinkQuestion.kt`: TvLinkQuestionHost(), TvLinkQuestion(), TvLinkQuestionOverVideo(), TvLinkQuestionKeys
 
 ## tv/livetv/branding
 
@@ -3161,7 +3218,6 @@ shared helpers: `docs/HELPERS.md`.
 - `M3uParser.kt`: M3uEntry, M3uPlaylist, M3uParser
 - `MemoryPressure.kt`: MemoryPressure
 - `OutsideVpn.kt`: OutsideVpn
-- `PagesInUse.kt`: sportsOn, chosen, sportsStillNeeded, sportsInUse, staysOnHome(), neededForWhatIsSet(), inUse(), followPageSwitch()
 - `PlaybackMemory.kt`: PlaybackMemory
 - `PlaylistChannelTail.kt`: PlaylistChannelTail
 - `PlaylistConnectionUsage.kt`: PlaylistAccountKey, PlaylistConnectionUsage, PlaylistAccountLogin, playlistAccountKey(), playlistAccountLogin(), connectionCount(), playlistConnectionUsage()
@@ -3303,7 +3359,6 @@ shared helpers: `docs/HELPERS.md`.
 - `OnDemandSearch.kt`: OnDemandSearchResults, rememberOnDemandSearchResults(), OnDemandSearchRow()
 - `OnDemandSeeAll.kt`: OnDemandSeeAll()
 - `OnDemandStreams.kt`: OnDemandEntryPoint, shownSourceName(), onDemandRepository(), OnDemandStreams
-- `OnDemandTopBar.kt`: OnDemandTopLineHeight, OnDemandTopBar(), OnDemandUnderTopBar(), KindTab()
 - `OnDemandViewModel.kt`: OnDemandSection, OnDemandUiState, OnDemandTarget, OnDemandViewModel, rethrowCancel(), interleaveByPlaylist()
 - `PlaylistDownloadActions.kt`: PlaylistDownloadPick, PlaylistDownloadActionState, CatalogDownloadActionState, activeDownloadProfile(), rememberMatchedDownloadAction(), rememberPlaylistDownloadAction(), rememberCatalogDownloadAction()
 - `PlaylistDownloadFolderPicker.kt`: PlaylistDownloadFolderPicker()
@@ -3370,7 +3425,6 @@ shared helpers: `docs/HELPERS.md`.
 - `LiveWatchStats.kt`: watchStatsActivity()
 - `LocalTsPlaylistTracker.kt`: LocalTsPlaylistTracker
 - `LowMemoryLoadControl.kt`: LowMemoryLoadControl
-- `ReplaySpeed.kt`: applyReplaySpeed()
 - `TsSegmenter.kt`: TsSegmenter
 - `XtreamMediaDataSourceFactory.kt`: XtreamMediaDataSourceFactory
 
@@ -3625,11 +3679,6 @@ shared helpers: `docs/HELPERS.md`.
 - `MediaSettingsPages.kt`: MusicSettingsCategoryContent()
 - `MusicSession.kt`: MusicSession
 
-## tv/mobile
-
-- `BoxRemote.kt`: BoxKey, BoxPairing, BoxRemote, Proto
-- `PhoneBoxLink.kt`: BoxControl, PhoneBoxLink
-
 ## tv/settings/sharing
 
 - `AccountSwitches.kt`: AccountSwitches
@@ -3841,12 +3890,6 @@ shared helpers: `docs/HELPERS.md`.
 - `SharedTrailerOverlay.kt`: TrailerSeekOverlayState, SharedTrailerOverlay(), TrailerSeekOverlayHost(), TrailerSeekOverlay(), formatPlaybackTime()
 - `TrailerSection.kt`: TrailerSection()
 
-## tv/ui/screens/discover
-
-- `ClassicDiscoverScreen.kt`: ClassicDiscoverActions, ClassicDiscoverScreen(), ClassicDiscoverContent()
-- `ClassicDiscoverViewModel.kt`: ClassicCatalog, ClassicDiscoverState, classicCatalogs(), ClassicDiscoverViewModel
-- `DiscoverOn.kt`: DiscoverStoreEntryPoint, discoverStoreOrNull(), rememberDiscoverOn(), rememberDiscoverPersonalized()
-
 ## tv/ui/screens/home
 
 - `ClassicFocusGradientBackdrop.kt`: ClassicFocusArtwork, ClassicFocusGradientBackdrop()
@@ -3926,7 +3969,6 @@ shared helpers: `docs/HELPERS.md`.
 - `DisplayModeOverlay.kt`: DisplayModeOverlay()
 - `DolbyVisionBaseLayerPolicy.kt`: DolbyVisionBaseLayerPolicy
 - `DolbyVisionCodecFallback.kt`: DolbyVisionCodecFallback
-- `Eac3TranscodingSupport.kt`: Eac3TranscodingSupport
 - `EpisodesSidePanel.kt`: EpisodesSidePanel()
 - `GainAudioProcessor.kt`: GainAudioProcessor
 - `HardwareVideoDecoderSelector.kt`: hardwareFirstVideoDecoders(), requiresRealSurfaceForInitialCodec(), HardwareVideoStartupGate, HardwareFirstVideoRenderer, observeStartupVideoCodecFactory(), isSoftwareDecoder(), hasSoftwareDecoderName(), isSoftwareVideoDecoderName(), softwareOnlyDecoderNames
@@ -3958,7 +4000,6 @@ shared helpers: `docs/HELPERS.md`.
 - `PlaybackMatchText.kt`: playbackMatchText(), refinePlaybackText()
 - `PlaybackSpeedAwareAudioRenderer.kt`: PlaybackSpeedAwareAudioRenderer
 - `PlaybackSpeedAwareAudioSink.kt`: PlaybackSpeedAwareAudioSink
-- `PlaybackSpeeds.kt`: PLAYBACK_SPEEDS, playbackSpeedLabel()
 - `PlaybackStateTimingListener.kt`: PlaybackStateTimingListener
 - `PlaybackUrlCredentials.kt`: hasLikelyExpiringPlaybackCredentials()
 - `PlayerAspectScaleUtils.kt`: AspectMode, aspectModeAppliedToExoSurface(), nextAspectMode(), aspectModeLabel(), AspectScale, LibassOverlayMargins, libassOverlayMargins(), transformedChildBoundsInParent(), aspectModeNeedsVideoAspect(), readViewAspectRatio(), +6
@@ -4010,7 +4051,6 @@ shared helpers: `docs/HELPERS.md`.
 - `PlayerRuntimeControllerScrobble.kt`: preparePlaybackBeforeStart(), warmTraktEpisodeMappingForCurrentPlayback(), currentEpisodeMappingCacheKey()
 - `PlayerRuntimeControllerServer.kt`: reportServerPlayback(), stopServerPlayback(), isServerStream, hasBurnedInServerSubtitle, serverPlaybackSummary(), newerServerProgress(), serverImdbId(), streamAddonsFor(), streamSourceOrder(), serverSourceNames(), +5
 - `PlayerRuntimeControllerSourceFallback.kt`: scheduleSourceStartupTimeout(), restartSourceFallback(), showErrorUnlessSourceFallback(), tryFallbackToNextSourceAfterError(), untriedSources(), nextSourceFallbackCandidate(), sourceFallbackKey()
-- `PlayerRuntimeControllerSpeed.kt`: loadRememberedSpeed(), rememberSpeed(), normalSpeedForLive()
 - `PlayerRuntimeControllerStartup.kt`: attachHostActivity(), startInitialPlaybackIfNeeded(), currentHostActivity()
 - `PlayerRuntimeControllerStillWatching.kt`: shouldEnterStillWatchingPrompt(), enterStillWatchingPromptMode(), onStillWatchingContinue(), onDismissStillWatchingPrompt(), exitFromStillWatching()
 - `PlayerRuntimeControllerStreamFallback.kt`: beginStreamFallbackSession(), cancelStreamFallback(), resolveFallbackCandidate(), resolveSelectedStreamWithFallback(), recordPlayedRelease(), tryNextStream()
@@ -4140,10 +4180,6 @@ shared helpers: `docs/HELPERS.md`.
 - `AutomaticSubtitleSync.kt`: AutomaticSubtitleSync
 - `EmbeddedSubtitleTimelineLoader.kt`: EmbeddedSubtitleTimelineLoader, IndexedEmbeddedTimeline
 - `SubtitleLanguageMatching.kt`: SubtitleLanguageMatching
-
-## tv/ui/screens/player/iec
-
-- `IecReceiverFormats.kt`: IecReceiverFormats, IecReceiverReader
 
 ## tv/ui/screens/plugin
 
