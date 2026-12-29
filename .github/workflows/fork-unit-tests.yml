@@ -15,8 +15,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ref: ["codex/guide-offscreen-titles"]
-        part: [sports, livetv, rest]
+        include:
+          - {ref: codex/ported-fixes-test, part: sports}
+          - {ref: codex/ported-fixes-test, part: livetv}
+          - {ref: codex/ported-fixes-test, part: rest}
+          - {ref: codex/trailer-range, part: only, tests: "*YoutubeRangeParameterTest"}
+          - {ref: codex/ts-hls-recording, part: only, tests: "*PlaylistAnswer*"}
+          - {ref: codex/keep-audio-track, part: only, tests: "*SubtitleChoiceAcrossRebuildTest", undo: "app/src/main/java/com/nuvio/tv/ui/screens/player"}
+          - {ref: codex/failed-next-page, part: only, tests: "*NextPageFailedTest", undo: "app/src/main/java/com/nuvio/tv/ui/screens"}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,6 +32,9 @@ jobs:
       - name: Unit tests
         env:
           PART: ${{ matrix.part }}
+          TESTS: ${{ matrix.tests }}
+          UNDO: ${{ matrix.undo }}
+          REF: ${{ matrix.ref }}
         run: |
           touch local.properties local.dev.properties
           keytool -genkeypair -keystore "$RUNNER_TEMP/k.jks" -storepass android -alias quick -keypass android -dname "CN=Quick check" -keyalg RSA -keysize 2048 -validity 10000 >/dev/null 2>&1
@@ -52,6 +61,14 @@ jobs:
               for c in E.parse(p).getroot().iter('testcase'): print('CASE',c.get('time'),c.get('name')[:60],[l.strip() for x in c.findall('failure') for l in x.text.splitlines() if 'StalkerMimeProbe' in l][:4])
           P
             done
+          elif [ "$PART" = only ]; then
+            ./gradlew -I "$RUNNER_TEMP/part.init.gradle" :app:testFullDebugUnitTest --tests "$TESTS" --console=plain
+            if [ -n "$UNDO" ]; then
+              cp -r app/build/test-results/testFullDebugUnitTest "$RUNNER_TEMP/with-fix"
+              git fetch -q --depth=2 origin "$REF" && git checkout -q FETCH_HEAD~1 -- "$UNDO"
+              if ./gradlew -I "$RUNNER_TEMP/part.init.gradle" :app:testFullDebugUnitTest --tests "$TESTS" --console=plain; then echo "WITHOUT FIX: passes"; else echo "WITHOUT FIX: fails, as it should"; fi
+              rm -rf app/build/test-results/testFullDebugUnitTest; cp -r "$RUNNER_TEMP/with-fix" app/build/test-results/testFullDebugUnitTest
+            fi
           else
             ./gradlew -I "$RUNNER_TEMP/part.init.gradle" :app:testFullDebugUnitTest --console=plain
           fi
