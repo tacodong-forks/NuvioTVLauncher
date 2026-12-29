@@ -65,7 +65,7 @@ jobs:
             ./gradlew -I "$RUNNER_TEMP/part.init.gradle" :app:testFullDebugUnitTest --tests "$TESTS" --console=plain
             if [ -n "$UNDO" ]; then
               cp -r app/build/test-results/testFullDebugUnitTest "$RUNNER_TEMP/with-fix"
-              git fetch -q --depth=2 origin "$REF" && git checkout -q FETCH_HEAD~1 -- "$UNDO"
+              git fetch -q --depth=1 origin d4de807b1a3d66b4629f2f0c26fdff219f18d0a3 && git checkout -q FETCH_HEAD -- "$UNDO"
               if ./gradlew -I "$RUNNER_TEMP/part.init.gradle" :app:testFullDebugUnitTest --tests "$TESTS" --console=plain; then echo "WITHOUT FIX: passes"; else echo "WITHOUT FIX: fails, as it should"; fi
               rm -rf app/build/test-results/testFullDebugUnitTest; cp -r "$RUNNER_TEMP/with-fix" app/build/test-results/testFullDebugUnitTest
             fi
