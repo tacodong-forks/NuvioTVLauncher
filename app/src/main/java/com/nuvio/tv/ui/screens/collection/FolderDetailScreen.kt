@@ -576,19 +576,13 @@ private fun TabbedGridContent(
             }
 
             val catalogRow = currentTab.catalogRow
-            LaunchedEffect(gridState, items.size) {
-                snapshotFlow {
-                    val lastVisible = gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-                    val total = gridState.layoutInfo.totalItemsCount
-                    lastVisible to total
-                }
+            val nextPageAsk = remember(uiState.selectedTabIndex) { NextPageAsk() }
+            val pagesLoaded = uiState.tabs.sumOf { it.catalogRow?.currentPage ?: 0 }
+            LaunchedEffect(gridState, nextPageAsk, items.size, pagesLoaded, catalogRow?.isLoading) {
+                snapshotFlow { gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
                     .distinctUntilChanged()
-                    .collect { (lastVisible, total) ->
-                        if (total > 0 && lastVisible >= total - 10) {
-                            if (catalogRow != null && catalogRow.hasMore && !catalogRow.isLoading) {
-                                onLoadMore()
-                            }
-                        }
+                    .collect { lastVisible ->
+                        if (nextPageAsk.due(lastVisible, items.size, pagesLoaded, catalogRow)) onLoadMore()
                     }
             }
 
