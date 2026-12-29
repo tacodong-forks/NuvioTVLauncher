@@ -60,8 +60,11 @@ internal fun LiveTvPlaybackController.retireDirectResponse() {
 /** The buffer couldn't keep up (or the stream won't record): play this channel directly. */
 internal fun LiveTvPlaybackController.bufferFailed() {
     val ch = currentChannel ?: return
-    bufferFailedKey = ch.key
-    com.nuvio.tv.livetv.model.LiveTvLoadReport.add("Rewind buffer failed on ${ch.name}; playing it directly")
+    // The shared start got a playlist: the next buffer saves it as HLS, so don't rule it out.
+    if (timeshift.session?.restartForPlaylist != true) {
+        bufferFailedKey = ch.key
+        com.nuvio.tv.livetv.model.LiveTvLoadReport.add("Rewind buffer failed on ${ch.name}; playing it directly")
+    }
     goLiveFresh()
 }
 /** Drops the buffer and plays the channel again from now (a new buffer, if it's on). */
