@@ -1493,6 +1493,10 @@ shared helpers: `docs/HELPERS.md`.
 
 - `ServerExternalPlaybackTest.kt`: ServerExternalPlaybackTest
 
+## app/src/test/java/com/nuvio/tv/data/trailer
+
+- `YoutubeRangeParameterTest.kt`: YoutubeRangeParameterTest
+
 ## app/src/test/java/com/nuvio/tv/domain/model
 
 - `AmbientArtworkSourceTest.kt`: AmbientArtworkSourceTest
@@ -1571,7 +1575,13 @@ shared helpers: `docs/HELPERS.md`.
 ## app/src/test/java/com/nuvio/tv/livetv/player
 
 - `ChannelAheadTest.kt`: ChannelAheadTest
+- `LiveTvPlaylistAnswerTest.kt`: LiveTvPlaylistAnswerTest
 - `LiveVideoZoomViewModelTest.kt`: LiveVideoZoomViewModelTest
+- `PlaylistAnswerStartTest.kt`: PlaylistAnswerStartTest
+
+## app/src/test/java/com/nuvio/tv/livetv/record
+
+- `RecordingPlaylistAnswerTest.kt`: RecordingPlaylistAnswerTest
 
 ## app/src/test/java/com/nuvio/tv/livetv/sports
 
@@ -1708,8 +1718,13 @@ shared helpers: `docs/HELPERS.md`.
 - `AmbientSlideTest.kt`: AmbientSlideTest
 - `AmbientTmdbGenresTest.kt`: AmbientTmdbGenresTest
 
+## app/src/test/java/com/nuvio/tv/ui/screens/collection
+
+- `FolderNextPageFailedTest.kt`: FolderNextPageFailedTest
+
 ## app/src/test/java/com/nuvio/tv/ui/screens/detail
 
+- `CommentsNextPageFailedTest.kt`: CommentsNextPageFailedTest
 - `OneRateButtonTest.kt`: OneRateButtonTest
 - `PlaybackOrderButtonTest.kt`: PlaybackOrderButtonTest
 - `SearchBeforePlayTest.kt`: SearchBeforePlayTest
