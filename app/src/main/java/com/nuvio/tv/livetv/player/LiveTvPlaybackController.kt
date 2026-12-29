@@ -202,7 +202,7 @@ class LiveTvPlaybackController @Inject constructor(
     internal fun startAlwaysBuffer(channel: LiveChannel, url: String, fastTs: Boolean, handoff: Boolean): Boolean {
         val p = _player ?: return false
         // Short on space: a shorter buffer rather than none.
-        val minutes = if (fastTs) timeshiftMinutes else timeshift.minutesThatFit(timeshiftMinutes).coerceAtLeast(1)
+        val minutes = if (fastTs && !timeshift.answersWithPlaylist(url)) timeshiftMinutes else timeshift.minutesThatFit(timeshiftMinutes).coerceAtLeast(1)
         if (minutes < timeshiftMinutes) com.nuvio.tv.livetv.model.LiveTvLoadReport.add("Rewind buffer: room for $minutes of $timeshiftMinutes min; using $minutes")
         val session = timeshift.start(url, channel.headers, minutes, refreshStream = bufferResolver(channel),
             policy = stalkerMediaPolicy, mimeType = forcedMime ?: stalkerMimeType, fastTs = fastTs, fastTsHandoff = handoff) ?: return false

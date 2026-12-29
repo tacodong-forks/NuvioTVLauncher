@@ -28,6 +28,7 @@ Everything since 1.3.0-beta.3.
 - Discover, Liked Songs and albums: the picture or colour at the top fades into the page without a visible line.
 - Rating a title: the Save button looks like a button.
 - Sports: a school you follow in two sports has the league in each row's name, such as "Kentucky (NCAAF)".
+- Live TV: recordings, pause and rewind work on channels whose .ts link answers with a playlist. They used to save nothing.
 - Phone: messages at the bottom, such as "Guide couldn't update", sit above the TV bar and the page buttons instead of behind them.
 - Music: the cards on Home start right under their row's name.
 - The phone connects to your TV from one bar at the bottom of every page, in place of the TV buttons on Home and title pages. Connect while you're in nuTube, Music, Live TV or another section and the TV opens it too, unless a video is playing there.
