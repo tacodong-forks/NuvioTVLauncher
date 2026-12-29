@@ -852,6 +852,7 @@ shared helpers: `docs/HELPERS.md`.
 - `FolderDetailViewModelPaging.kt`: onFocusedRowChanged(), scheduleMdbBatchPrefetch(), roundRobinMerge(), loadSourceForTab(), loadAddonCatalogForTab(), loadMoreItems(), loadMoreForCatalog()
 - `FolderDetailViewModelPreview.kt`: onItemFocused(), requestTrailerPreview(), beginTrailerHandoff(), extractYear(), publishEnrichedPreview(), updateItemInTabs(), scrollToTop(), preloadAdjacentItem()
 - `FolderDetailViewModelSources.kt`: loadTmdbSourceForTab(), loadTraktSourceForTab(), buildAddonTabLabels(), buildTmdbTypeLabel(), buildTraktTypeLabel(), buildTmdbSourceKey(), buildTraktSourceKey(), buildCatalogExtraArgs()
+- `NextPageAsk.kt`: NextPageAsk
 
 ## tv/ui/screens/detail
 
@@ -1767,6 +1768,7 @@ shared helpers: `docs/HELPERS.md`.
 ## app/src/test/java/com/nuvio/tv/ui/screens/collection
 
 - `FolderNextPageFailedTest.kt`: FolderNextPageFailedTest
+- `NextPageAskTest.kt`: NextPageAskTest
 
 ## app/src/test/java/com/nuvio/tv/ui/screens/detail
 
@@ -3857,7 +3859,6 @@ shared helpers: `docs/HELPERS.md`.
 - `CollectionManagementViewModel.kt`: ImportMode, CollectionManagementUiState, CollectionManagementViewModel
 - `FolderDetailScreen.kt`: FolderDetailScreen()
 - `FolderDetailViewModel.kt`: FolderDetailUiState, FolderTab, FolderDetailGridFocusState, TRAILER_PREVIEW_DEBOUNCE_MS, FolderDetailViewModel, filteredForRelease()
-- `NextPageAsk.kt`: NextPageAsk
 
 ## tv/ui/screens/detail
 
