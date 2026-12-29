@@ -3846,6 +3846,7 @@ shared helpers: `docs/HELPERS.md`.
 - `CollectionManagementViewModel.kt`: ImportMode, CollectionManagementUiState, CollectionManagementViewModel
 - `FolderDetailScreen.kt`: FolderDetailScreen()
 - `FolderDetailViewModel.kt`: FolderDetailUiState, FolderTab, FolderDetailGridFocusState, TRAILER_PREVIEW_DEBOUNCE_MS, FolderDetailViewModel, filteredForRelease()
+- `NextPageAsk.kt`: NextPageAsk
 
 ## tv/ui/screens/detail
 
