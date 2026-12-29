@@ -19,10 +19,7 @@ jobs:
           - {ref: codex/ported-fixes-test, part: sports}
           - {ref: codex/ported-fixes-test, part: livetv}
           - {ref: codex/ported-fixes-test, part: rest}
-          - {ref: codex/trailer-range, part: only, tests: "*YoutubeRangeParameterTest"}
-          - {ref: codex/ts-hls-recording, part: only, tests: "*PlaylistAnswer*"}
-          - {ref: codex/keep-audio-track, part: only, tests: "*SubtitleChoiceAcrossRebuildTest", undo: "app/src/main/java/com/nuvio/tv/ui/screens/player"}
-          - {ref: codex/failed-next-page, part: only, tests: "*NextPageFailedTest", undo: "app/src/main/java/com/nuvio/tv/ui/screens"}
+          - {ref: codex/ported-fixes-test, part: only, tests: "*NextPage*", undo: "app/src/main/java/com/nuvio/tv/ui/screens"}
     steps:
       - uses: actions/checkout@v4
         with:
