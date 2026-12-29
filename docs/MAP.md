@@ -1609,8 +1609,14 @@ shared helpers: `docs/HELPERS.md`.
 ## app/src/test/java/com/nuvio/tv/livetv/player
 
 - `ChannelAheadTest.kt`: ChannelAheadTest
+- `LiveTvPlaylistAnswerTest.kt`: LiveTvPlaylistAnswerTest
 - `LiveVideoZoomViewModelTest.kt`: LiveVideoZoomViewModelTest
+- `PlaylistAnswerStartTest.kt`: PlaylistAnswerStartTest
 - `ReplaySpeedTest.kt`: ReplaySpeedTest
+
+## app/src/test/java/com/nuvio/tv/livetv/record
+
+- `RecordingPlaylistAnswerTest.kt`: RecordingPlaylistAnswerTest
 
 ## app/src/test/java/com/nuvio/tv/livetv/sports
 
