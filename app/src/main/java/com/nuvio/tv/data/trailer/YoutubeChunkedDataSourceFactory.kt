@@ -15,7 +15,7 @@ import androidx.media3.datasource.TransferListener
  * kills) connections that try to download full adaptive streams in one shot,
  * but honours chunked range-param requests at full speed.
  *
- * Only activates for googlevideo.com URLs; all other URLs pass through untouched.
+ * Only activates for whole googlevideo.com video files; all other URLs pass through untouched.
  */
 @UnstableApi
 class YoutubeChunkedDataSourceFactory(
@@ -26,6 +26,13 @@ class YoutubeChunkedDataSourceFactory(
         private const val TAG = "YTChunkedDS"
         /** 10 MB chunks – large enough to avoid too many requests, small enough to dodge throttle. */
         private const val CHUNK_SIZE = 10L * 1024 * 1024
+
+        /**
+         * Only whole video files take the range parameter. A streamed trailer's playlists and pieces
+         * carry their settings in the path, and YouTube answers 400 to an added parameter.
+         */
+        internal fun takesRangeParameter(host: String, path: String?): Boolean =
+            host.contains("googlevideo.com") && path == "/videoplayback"
     }
 
     override fun createDataSource(): DataSource {
@@ -57,7 +64,7 @@ class YoutubeChunkedDataSourceFactory(
         override fun open(dataSpec: DataSpec): Long {
             val uri = dataSpec.uri
             val host = uri.host.orEmpty()
-            isYouTubeStream = host.contains("googlevideo.com")
+            isYouTubeStream = takesRangeParameter(host, uri.path)
             // Streams from the nuTube fallback need the user-agent of the client that asked for them.
             TrailerStreamHeaders.headersFor(uri.toString())?.forEach { (name, value) ->
                 upstream.setRequestProperty(name, value)
